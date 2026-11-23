@@ -1,18 +1,14 @@
 package config
 
-import (
-	"fmt"
-	"strings"
-	"time"
-)
+import "time"
 
 // Inbox задаёт каталог, период сканирования и лимиты файлового входа модуля.
 type Inbox struct {
-	Dir             string        `env:"USER_LOGIN_INBOX_DIR"`
-	ScanInterval    time.Duration `env:"USER_LOGIN_INBOX_SCAN_INTERVAL"`
-	MaxFilesPerScan int           `env:"USER_LOGIN_INBOX_MAX_FILES_PER_SCAN"`
-	MaxFileBytes    int64         `env:"USER_LOGIN_INBOX_MAX_FILE_BYTES"`
-	MaxAttempts     int           `env:"USER_LOGIN_INBOX_MAX_ATTEMPTS"`
+	Dir             string        `env:"USER_LOGIN_INBOX_DIR"                validate:"trimmed_not_empty"`
+	ScanInterval    time.Duration `env:"USER_LOGIN_INBOX_SCAN_INTERVAL"      validate:"gt=0"`
+	MaxFilesPerScan int           `env:"USER_LOGIN_INBOX_MAX_FILES_PER_SCAN" validate:"gt=0"`
+	MaxFileBytes    int64         `env:"USER_LOGIN_INBOX_MAX_FILE_BYTES"     validate:"gt=0"`
+	MaxAttempts     int           `env:"USER_LOGIN_INBOX_MAX_ATTEMPTS"       validate:"gt=0"`
 }
 
 func defaultInbox() Inbox {
@@ -23,20 +19,4 @@ func defaultInbox() Inbox {
 		MaxFileBytes:    16 * 1024,
 		MaxAttempts:     3,
 	}
-}
-
-func (i Inbox) validatePositive() error {
-	return validatePositive(
-		numericSetting{name: "ScanInterval", value: int64(i.ScanInterval)},
-		numericSetting{name: "MaxFilesPerScan", value: int64(i.MaxFilesPerScan)},
-		numericSetting{name: "MaxFileBytes", value: i.MaxFileBytes},
-		numericSetting{name: "MaxAttempts", value: int64(i.MaxAttempts)},
-	)
-}
-
-func (i Inbox) validateDir() error {
-	if strings.TrimSpace(i.Dir) == "" {
-		return fmt.Errorf("%s: требуется непустой путь к каталогу", envName("Dir"))
-	}
-	return nil
 }

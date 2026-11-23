@@ -92,6 +92,8 @@ linters:
                     list-mode: strict
                     allow:
                         - "$gostd"
+                        - "github.com/go-playground/validator/v10$"
+                        - "github.com/vendelev/sre-metrics/pkg/configcheck$"
                 fileinbox-domain:
                     files:
                         - "${base-path}/pkg/fileinbox/internal/domain/*.go"

@@ -176,6 +176,35 @@ func TestValidateBoundaries(t *testing.T) {
 	}
 }
 
+func TestValidateReportsTimeoutErrorsInOrder(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		read time.Duration
+		want string
+	}{
+		{
+			name: "сначала неположительный тайм-аут",
+			read: 0,
+			want: "CORE_HTTP_READ_TIMEOUT: значение должно быть положительным",
+		},
+		{
+			name: "затем соотношение тайм-аутов",
+			read: time.Millisecond,
+			want: "CORE_HTTP_READ_HEADER_TIMEOUT: значение не должно превышать CORE_HTTP_READ_TIMEOUT",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cfg := validDefault()
+			cfg.ReadTimeout = tc.read
+			if err := cfg.Validate(); err == nil || err.Error() != tc.want {
+				t.Fatalf("ожидалась ошибка %q, получено %v", tc.want, err)
+			}
+		})
+	}
+}
+
 func TestLoadAcceptsSDKEnvironment(t *testing.T) {
 	setupEnvironment(t)
 	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_COMPRESSION", "gzip")

@@ -7,16 +7,19 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v11"
+	"github.com/go-playground/validator/v10"
+
+	pkgConfigcheck "github.com/vendelev/sre-metrics/pkg/configcheck"
 )
 
 // HTTP содержит параметры net/http Server. Формат адреса проверяется при
 // открытии listener. Компонент ожидает значения, проверенные Validate.
 type HTTP struct {
 	Addr              string        `env:"CORE_HTTP_LISTEN_ADDR"`
-	ReadHeaderTimeout time.Duration `env:"CORE_HTTP_READ_HEADER_TIMEOUT"`
-	ReadTimeout       time.Duration `env:"CORE_HTTP_READ_TIMEOUT"`
-	WriteTimeout      time.Duration `env:"CORE_HTTP_WRITE_TIMEOUT"`
-	IdleTimeout       time.Duration `env:"CORE_HTTP_IDLE_TIMEOUT"`
+	ReadHeaderTimeout time.Duration `env:"CORE_HTTP_READ_HEADER_TIMEOUT" validate:"gt=0,ltefield=ReadTimeout"`
+	ReadTimeout       time.Duration `env:"CORE_HTTP_READ_TIMEOUT"        validate:"gt=0"`
+	WriteTimeout      time.Duration `env:"CORE_HTTP_WRITE_TIMEOUT"       validate:"gt=0"`
+	IdleTimeout       time.Duration `env:"CORE_HTTP_IDLE_TIMEOUT"        validate:"gt=0"`
 }
 
 // Default возвращает стартовые настройки: listener :8080 и тайм-ауты
@@ -45,29 +48,20 @@ func Load() (HTTP, error) {
 
 // Validate проверяет также настройки, созданные непосредственно в Go, без чтения env.
 func (c *HTTP) Validate() error {
-	for _, setting := range []struct {
-		name  string
-		value int64
-	}{
-		{"ReadHeaderTimeout", int64(c.ReadHeaderTimeout)},
-		{"ReadTimeout", int64(c.ReadTimeout)},
-		{"WriteTimeout", int64(c.WriteTimeout)},
-		{"IdleTimeout", int64(c.IdleTimeout)},
-	} {
-		if setting.value <= 0 {
-			return fmt.Errorf("%s: значение должно быть положительным", envName(setting.name))
-		}
-	}
+	// Тайм-ауты должны быть положительными до сравнения между собой.
+	return pkgConfigcheck.FirstError(c, "gt", validationError)
+}
 
-	if c.ReadHeaderTimeout > c.ReadTimeout {
-		return fmt.Errorf(
-			"%s: значение не должно превышать %s",
-			envName("ReadHeaderTimeout"),
-			envName("ReadTimeout"),
-		)
+func validationError(issue validator.FieldError) error {
+	name := envName(issue.StructField())
+	switch issue.Tag() {
+	case "gt":
+		return fmt.Errorf("%s: значение должно быть положительным", name)
+	case "ltefield":
+		return fmt.Errorf("%s: значение не должно превышать %s", name, envName(issue.Param()))
+	default:
+		return fmt.Errorf("%s: некорректное значение", name)
 	}
-
-	return nil
 }
 
 // parseErrors сохраняет список проблемных настроек без исходных значений из ошибок env.

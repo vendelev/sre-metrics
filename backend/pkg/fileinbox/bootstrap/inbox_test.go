@@ -32,12 +32,25 @@ func TestNewRejectsInvalidInputs(t *testing.T) {
 	tests := []struct {
 		name string
 		edit func(*pkgConfig.Config)
+		want string
 	}{
-		{name: "каталог", edit: func(cfg *pkgConfig.Config) { cfg.Dir = "  " }},
-		{name: "период", edit: func(cfg *pkgConfig.Config) { cfg.ScanInterval = 0 }},
-		{name: "число файлов", edit: func(cfg *pkgConfig.Config) { cfg.MaxFilesPerScan = 0 }},
-		{name: "размер", edit: func(cfg *pkgConfig.Config) { cfg.MaxFileBytes = -1 }},
-		{name: "попытки", edit: func(cfg *pkgConfig.Config) { cfg.MaxAttempts = 0 }},
+		{"каталог", func(cfg *pkgConfig.Config) { cfg.Dir = "  " }, "не задан каталог файлового входа"},
+		{
+			"период",
+			func(cfg *pkgConfig.Config) { cfg.ScanInterval = 0 },
+			"интервал сканирования должен быть положительным",
+		},
+		{
+			"число файлов",
+			func(cfg *pkgConfig.Config) { cfg.MaxFilesPerScan = 0 },
+			"лимит файлов за сканирование должен быть положительным",
+		},
+		{
+			"размер",
+			func(cfg *pkgConfig.Config) { cfg.MaxFileBytes = -1 },
+			"лимит размера файла должен быть положительным",
+		},
+		{"попытки", func(cfg *pkgConfig.Config) { cfg.MaxAttempts = 0 }, "лимит попыток должен быть положительным"},
 	}
 	handle := func([]byte, time.Time) error { return nil }
 	logger := slog.New(slog.DiscardHandler)
@@ -46,8 +59,8 @@ func TestNewRejectsInvalidInputs(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			cfg := testConfig(t.TempDir())
 			tt.edit(&cfg)
-			if _, err := pkgBootstrap.New(cfg, handle, logger, clk); err == nil {
-				t.Fatal("некорректная конфигурация принята")
+			if _, err := pkgBootstrap.New(cfg, handle, logger, clk); err == nil || err.Error() != tt.want {
+				t.Fatalf("ожидалась ошибка %q, получено %v", tt.want, err)
 			}
 		})
 	}

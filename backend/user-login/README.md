@@ -134,8 +134,8 @@ docker network rm metrics-local
 ### Настройки
 
 [Конфигурация модуля](config/config.go) и [конфигурация HTTP-сервера](../pkg/httpserver/config/http.go)
-загружаются bootstrap'ом приложения по одному разу при старте; разбор env по тегам полей выполняет `caarlos0/env/v11`,
-предметные ограничения — `Config.Validate` и `HTTP.Validate`.
+загружаются bootstrap'ом приложения по одному разу при старте; разбор env выполняет `caarlos0/env/v11`.
+Методы `Validate` проверяют ограничения по тегам полей через `go-playground/validator`.
 Компоненты модуля получают отдельно [настройки обработки](config/processing.go) или
 [настройки файлового входа](config/inbox.go). Общий бюджет остановки процесса
 загружается в [конфигурации приложения](../cmd/user-login-httpserver/config/config.go).

@@ -94,10 +94,12 @@ func newApp(
 		// rootHandler агрегирует их в единственный http.Handler сервера.
 		userlogin.Provide(container),
 		container.Provide(rootHandler),
-		container.Provide(func(cfg pkgHttpServerConfig.HTTP, handler http.Handler, logger *slog.Logger) pkgHttpServerApi.Server {
-			return pkgHttpServerBootstrap.New(cfg, handler,
-				slog.NewLogLogger(logger.With("component", "http").Handler(), slog.LevelError))
-		}),
+		container.Provide(
+			func(cfg pkgHttpServerConfig.HTTP, handler http.Handler, logger *slog.Logger) pkgHttpServerApi.Server {
+				return pkgHttpServerBootstrap.New(cfg, handler,
+					slog.NewLogLogger(logger.With("component", "http").Handler(), slog.LevelError))
+			},
+		),
 	); err != nil {
 		return nil, err
 	}

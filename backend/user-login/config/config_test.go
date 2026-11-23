@@ -219,12 +219,32 @@ func TestValidatePositiveSettingsNames(t *testing.T) {
 	}
 }
 
-func TestValidateRejectsEmptyInboxDir(t *testing.T) {
+func TestValidateInboxDir(t *testing.T) {
 	t.Parallel()
-	cfg := validDefault()
-	cfg.Inbox.Dir = ""
-	if err := cfg.Validate(); err == nil || !strings.Contains(err.Error(), "USER_LOGIN_INBOX_DIR") {
-		t.Fatalf("ожидалась ошибка пустого пути, получено %v", err)
+	for _, tc := range []struct {
+		name, dir string
+		valid     bool
+	}{
+		{"пустой путь", "", false},
+		{"только пробельные символы", " \t\u00a0", false},
+		{"путь с символом, который не считается пробелом", "\x1c", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cfg := validDefault()
+			cfg.Inbox.Dir = tc.dir
+			err := cfg.Validate()
+			if tc.valid {
+				if err != nil {
+					t.Fatalf("допустимый путь отклонён: %v", err)
+				}
+				return
+			}
+			want := "USER_LOGIN_INBOX_DIR: требуется непустой путь к каталогу"
+			if err == nil || err.Error() != want {
+				t.Fatalf("ожидалась ошибка %q, получено %v", want, err)
+			}
+		})
 	}
 }
 

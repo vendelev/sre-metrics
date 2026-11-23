@@ -11,12 +11,15 @@ import (
 	"time"
 
 	"github.com/caarlos0/env/v11"
+	"github.com/go-playground/validator/v10"
+
+	pkgConfigcheck "github.com/vendelev/sre-metrics/pkg/configcheck"
 )
 
 // Config содержит проверяемые настройки одного запуска процесса.
 // После сборки приложения настройки не изменяются.
 type Config struct {
-	ShutdownTimeout time.Duration `env:"USER_LOGIN_SHUTDOWN_TIMEOUT"`
+	ShutdownTimeout time.Duration `env:"USER_LOGIN_SHUTDOWN_TIMEOUT" validate:"gt=0"`
 }
 
 // Default возвращает согласованные настройки запуска процесса.
@@ -59,10 +62,9 @@ func parseErrors(err error) error {
 
 // Validate проверяет также настройки, созданные непосредственно в Go, без чтения env.
 func (c *Config) Validate() error {
-	if c.ShutdownTimeout <= 0 {
-		return fmt.Errorf("%s: значение должно быть положительным", envName("ShutdownTimeout"))
-	}
-	return nil
+	return pkgConfigcheck.FirstError(c, "", func(issue validator.FieldError) error {
+		return fmt.Errorf("%s: значение должно быть положительным", envName(issue.StructField()))
+	})
 }
 
 // envName берёт имя настройки из тега; при отсутствии поля или тега сохраняет Go-имя для диагностики.

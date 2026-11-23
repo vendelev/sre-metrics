@@ -6,6 +6,9 @@ import (
 	"reflect"
 
 	"github.com/caarlos0/env/v11"
+	"github.com/go-playground/validator/v10"
+
+	pkgConfigcheck "github.com/vendelev/sre-metrics/pkg/configcheck"
 )
 
 // Config содержит проверяемые настройки одного запуска модуля.
@@ -60,30 +63,21 @@ func parseErrors(err error) error {
 // Validate проверяет также настройки, созданные непосредственно в Go, без чтения env.
 func (c *Config) Validate() error {
 	// Сначала проверяем положительность во всех группах, затем частные ограничения.
-	if err := c.Processing.validatePositive(); err != nil {
-		return err
-	}
-	if err := c.Inbox.validatePositive(); err != nil {
-		return err
-	}
-	if err := c.Processing.validateMaintenanceInterval(); err != nil {
-		return err
-	}
-	return c.Inbox.validateDir()
+	return pkgConfigcheck.FirstError(c, "gt", validationError)
 }
 
-type numericSetting struct {
-	name  string
-	value int64
-}
-
-func validatePositive(settings ...numericSetting) error {
-	for _, setting := range settings {
-		if setting.value <= 0 {
-			return fmt.Errorf("%s: значение должно быть положительным", envName(setting.name))
-		}
+func validationError(issue validator.FieldError) error {
+	name := envName(issue.StructField())
+	switch issue.Tag() {
+	case "gt":
+		return fmt.Errorf("%s: значение должно быть положительным", name)
+	case "lte":
+		return fmt.Errorf("%s: интервал не должен превышать %s", name, issue.Param())
+	case "trimmed_not_empty":
+		return fmt.Errorf("%s: требуется непустой путь к каталогу", name)
+	default:
+		return fmt.Errorf("%s: некорректное значение", name)
 	}
-	return nil
 }
 
 // envName берёт имя настройки из тега. Ошибка env содержит Go-имя поля без имени группы.
