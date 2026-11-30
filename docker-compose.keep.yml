@@ -1,0 +1,271 @@
+services:
+    keep-storage-init:
+        image: us-central1-docker.pkg.dev/keephq/keep/keep-api:0.55.0
+        user: "0:0"
+        entrypoint: ["python", "-c"]
+        command: ["import os; os.chown('/state', 1000, 1000); os.chmod('/state', 0o700)"]
+        restart: "no"
+        network_mode: none
+        read_only: true
+        cap_drop: [ALL]
+        cap_add: [CHOWN, FOWNER]
+        security_opt: [no-new-privileges:true]
+        mem_limit: 64m
+        cpus: 0.25
+        volumes:
+            - keep-data:/state
+        labels:
+            - "traefik.enable=false"
+        logging:
+            options:
+                max-file: "2"
+                max-size: 1m
+
+    keep-backend:
+        image: us-central1-docker.pkg.dev/keephq/keep/keep-api:0.55.0
+        restart: unless-stopped
+        command:
+            - gunicorn
+            - keep.api.api:get_app
+            - --bind=0.0.0.0:8080
+            - --workers=1
+            - --worker-class=uvicorn.workers.UvicornWorker
+            - --config=/venv/lib/python3.13/site-packages/keep/api/config.py
+            - --preload
+            - --timeout=120
+        environment:
+            AUTH_TYPE: DB
+            KEEP_DEFAULT_USERNAME: ${KEEP_DEFAULT_USERNAME:-admin}
+            KEEP_DEFAULT_PASSWORD: ${KEEP_DEFAULT_PASSWORD:?Задайте пароль Keep в .env.alerting}
+            KEEP_JWT_SECRET: ${KEEP_JWT_SECRET:?Задайте секрет JWT Keep в .env.alerting}
+            KEEP_DEFAULT_API_KEYS: alertmanager:webhook:${KEEP_WEBHOOK_API_KEY:?Задайте ключ Alertmanager в .env.alerting},metrics-topology:admin:${KEEP_TOPOLOGY_API_KEY:?Задайте ключ топологии в .env.alerting}
+            KEEP_TOPOLOGY_API_KEY: ${KEEP_TOPOLOGY_API_KEY:?Задайте ключ топологии в .env.alerting}
+            DATABASE_CONNECTION_STRING: sqlite:////state/db.sqlite3?check_same_thread=False
+            SECRET_MANAGER_TYPE: FILE
+            SECRET_MANAGER_DIRECTORY: /state/secrets
+            KEEP_API_URL: http://keep-backend:8080
+            KEEP_PLATFORM_URL: ${ALERTING_PUBLIC_SCHEME:-http}://${KEEP_DOMAIN:-keep.test}
+            KEEP_WORKFLOWS_DIRECTORY: /etc/keep/workflows
+            POSTHOG_DISABLED: "true"
+            SENTRY_DISABLED: "true"
+            PUSHER_APP_ID: "1"
+            PUSHER_APP_KEY: ${PUSHER_APP_KEY:?Задайте ключ Soketi в .env.alerting}
+            PUSHER_APP_SECRET: ${PUSHER_APP_SECRET:?Задайте секрет Soketi в .env.alerting}
+            PUSHER_HOST: keep-websocket
+            PUSHER_PORT: "6001"
+            PUSHER_USE_SSL: "false"
+            LOG_LEVEL: WARNING
+        depends_on:
+            keep-storage-init:
+                condition: service_completed_successfully
+            keep-websocket:
+                condition: service_started
+        volumes:
+            - keep-data:/state
+            - ./docker/keep/workflows:/etc/keep/workflows:ro
+        healthcheck:
+            test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthcheck', timeout=3)"]
+            interval: 20s
+            timeout: 5s
+            retries: 6
+            start_period: 120s
+        mem_limit: 1536m
+        cpus: 1.0
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        stop_grace_period: 30s
+        labels:
+            - "traefik.enable=false"
+        logging:
+            options:
+                max-file: "2"
+                max-size: 5m
+
+    keep-configure:
+        image: us-central1-docker.pkg.dev/keephq/keep/keep-api:0.55.0
+        entrypoint: ["python", "/etc/keep/config/apply_config.py"]
+        command: ["apply"]
+        restart: "no"
+        environment:
+            KEEP_API_URL: http://keep-backend:8080
+            KEEP_DEFAULT_USERNAME: ${KEEP_DEFAULT_USERNAME:-admin}
+            KEEP_DEFAULT_PASSWORD: ${KEEP_DEFAULT_PASSWORD:?Задайте пароль Keep в .env.alerting}
+            KEEP_PUBLIC_URL: ${ALERTING_PUBLIC_SCHEME:-http}://${KEEP_DOMAIN:-keep.test}
+            NTFY_PUBLISHER_TOKEN: ${NTFY_PUBLISHER_TOKEN:?Задайте токен publisher в .env.alerting}
+            KEEP_TOPOLOGY_API_KEY: ${KEEP_TOPOLOGY_API_KEY:?Задайте ключ топологии в .env.alerting}
+            GRAFANA_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+        depends_on:
+            keep-backend:
+                condition: service_healthy
+            grafana:
+                condition: service_healthy
+        volumes:
+            - ./docker/keep:/etc/keep/config:ro
+        read_only: true
+        mem_limit: 128m
+        cpus: 0.25
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        labels:
+            - "traefik.enable=false"
+        logging:
+            options:
+                max-file: "2"
+                max-size: 1m
+
+    keep-frontend:
+        image: us-central1-docker.pkg.dev/keephq/keep/keep-ui:0.55.0
+        restart: unless-stopped
+        environment:
+            AUTH_TYPE: DB
+            NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Задайте секрет NextAuth в .env.alerting}
+            HOSTNAME: 0.0.0.0
+            NEXTAUTH_URL: ${ALERTING_PUBLIC_SCHEME:-http}://${KEEP_DOMAIN:-keep.test}
+            AUTH_TRUST_HOST: "true"
+            API_URL: http://keep-backend:8080
+            KEEP_API_URL: http://keep-backend:8080
+            POSTHOG_DISABLED: "true"
+            POSTHOG_KEY: ""
+            SENTRY_DISABLED: "true"
+            NEXT_PUBLIC_SENTRY_DSN: ""
+            NEXT_TELEMETRY_DISABLED: "1"
+            PUSHER_HOST: ${KEEP_WEBSOCKET_DOMAIN:-keep-ws.test}
+            PUSHER_PORT: ${ALERTING_PUBLIC_PORT:-80}
+            PUSHER_APP_KEY: ${PUSHER_APP_KEY:?Задайте ключ Soketi в .env.alerting}
+        depends_on:
+            keep-backend:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/healthcheck').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 30s
+        mem_limit: 512m
+        cpus: 0.5
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=sptr_all"
+            - "traefik.http.routers.metrics-keep.rule=Host(`${KEEP_DOMAIN:-keep.test}`)"
+            - "traefik.http.routers.metrics-keep.entrypoints=${ALERTING_TRAEFIK_ENTRYPOINT:-web}"
+            - "traefik.http.routers.metrics-keep.tls=${ALERTING_TRAEFIK_TLS:-false}"
+            - "traefik.http.routers.metrics-keep.service=metrics-keep"
+            - "traefik.http.services.metrics-keep.loadbalancer.server.port=3000"
+        networks:
+            - default
+            - all
+        logging:
+            options:
+                max-file: "2"
+                max-size: 5m
+
+    keep-websocket:
+        image: quay.io/soketi/soketi:1.4-16-debian
+        restart: unless-stopped
+        environment:
+            SOKETI_DEFAULT_APP_ID: "1"
+            SOKETI_DEFAULT_APP_KEY: ${PUSHER_APP_KEY:?Задайте ключ Soketi в .env.alerting}
+            SOKETI_DEFAULT_APP_SECRET: ${PUSHER_APP_SECRET:?Задайте секрет Soketi в .env.alerting}
+            SOKETI_DEBUG: "0"
+        mem_limit: 128m
+        cpus: 0.25
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=sptr_all"
+            - "traefik.http.routers.metrics-keep-ws.rule=Host(`${KEEP_WEBSOCKET_DOMAIN:-keep-ws.test}`)"
+            - "traefik.http.routers.metrics-keep-ws.entrypoints=${ALERTING_TRAEFIK_ENTRYPOINT:-web}"
+            - "traefik.http.routers.metrics-keep-ws.tls=${ALERTING_TRAEFIK_TLS:-false}"
+            - "traefik.http.routers.metrics-keep-ws.service=metrics-keep-ws"
+            - "traefik.http.services.metrics-keep-ws.loadbalancer.server.port=6001"
+        networks:
+            - default
+            - all
+        logging:
+            options:
+                max-file: "2"
+                max-size: 5m
+
+    seed:
+        image: us-central1-docker.pkg.dev/keephq/keep/keep-api:0.55.0
+        profiles: [seed]
+        entrypoint: ["python", "/seed/run.py"]
+        restart: "no"
+        environment:
+            KEEP_DEFAULT_USERNAME: ${KEEP_DEFAULT_USERNAME:-admin}
+            KEEP_DEFAULT_PASSWORD: ${KEEP_DEFAULT_PASSWORD:?Задайте пароль Keep в .env.alerting}
+            KEEP_PUBLIC_URL: ${ALERTING_PUBLIC_SCHEME:-http}://${KEEP_DOMAIN:-keep.test}
+            GRAFANA_PUBLIC_URL: http://${GRAFANA_DOMAIN:-grafana.test}
+            NTFY_PUBLIC_URL: ${ALERTING_PUBLIC_SCHEME:-http}://${NTFY_DOMAIN:-ntfy.test}
+            NTFY_READER_PASSWORD: ${NTFY_READER_PASSWORD:-}
+            SEED_LOGIN_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-}
+        volumes:
+            - ./seed:/seed:ro
+        read_only: true
+        mem_limit: 128m
+        cpus: 0.25
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        labels:
+            - "traefik.enable=false"
+
+    alerting-test:
+        image: us-central1-docker.pkg.dev/keephq/keep/keep-api:0.55.0
+        profiles: [alerting-test]
+        entrypoint: ["python", "/tests/smoke.py"]
+        environment:
+            KEEP_DEFAULT_USERNAME: ${KEEP_DEFAULT_USERNAME:-admin}
+            KEEP_DEFAULT_PASSWORD: ${KEEP_DEFAULT_PASSWORD:?Задайте пароль Keep в .env.alerting}
+            KEEP_PUBLIC_URL: ${ALERTING_PUBLIC_SCHEME:-http}://${KEEP_DOMAIN:-keep.test}
+            NTFY_READER_PASSWORD: ${NTFY_READER_PASSWORD:-}
+            NTFY_PUBLISHER_TOKEN: ${NTFY_PUBLISHER_TOKEN:?Задайте токен publisher в .env.alerting}
+        volumes:
+            - ./tests/alerting/smoke.py:/tests/smoke.py:ro
+        depends_on:
+            alertmanager:
+                condition: service_healthy
+            keep-frontend:
+                condition: service_healthy
+            ntfy:
+                condition: service_healthy
+            prometheus:
+                condition: service_healthy
+            prometheus-smoke:
+                condition: service_healthy
+        read_only: true
+        mem_limit: 128m
+        cpus: 0.25
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        labels:
+            - "traefik.enable=false"
+
+    prometheus-smoke:
+        image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.15.1}
+        profiles: [alerting-test]
+        command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]
+        depends_on:
+            alertmanager:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/ready"]
+            interval: 2s
+            timeout: 2s
+            retries: 15
+        volumes:
+            - ./tests/alerting/prometheus:/etc/prometheus:ro
+        tmpfs:
+            - /prometheus:mode=1777,size=32m
+        read_only: true
+        mem_limit: 192m
+        cpus: 0.25
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        labels:
+            - "traefik.enable=false"
+
+volumes:
+    keep-data:

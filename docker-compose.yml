@@ -1,5 +1,9 @@
 include:
     - docker-compose.grafana.yml
+    - path: docker-compose.alerting.yml
+      env_file: .env.alerting
+    - path: docker-compose.keep.yml
+      env_file: .env.alerting
 
 services:
     user-login-metrics:

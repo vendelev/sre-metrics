@@ -1,0 +1,38 @@
+rule_files:
+  - seed.rules.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: "Разовая точка: выдержка, удержание 10 минут и сброс по сроку"
+    input_series:
+      - series: 'seed_auth_code_check_timeout_until_timestamp_seconds{node="n1",environment="seed",trace_id="trace-test",trace_url="http://grafana.test/explore"}'
+        values: '720'
+      - series: 'seed_auth_code_check_timeout_until_timestamp_seconds{node="n1",environment="test"}'
+        values: '1200'
+      - series: 'seed_auth_code_check_timeout_until_timestamp_seconds{environment="seed"}'
+        values: '1200'
+    alert_rule_test:
+      - eval_time: 0m
+        alertname: SeedAuthCodeCheckTimeout
+        exp_alerts: []
+      - eval_time: 1m
+        alertname: SeedAuthCodeCheckTimeout
+        exp_alerts: &firing
+          - exp_labels:
+              node: n1
+              environment: seed
+              severity: warning
+              service: demo-auth
+              trace_id: trace-test
+              trace_url: "http://grafana.test/explore"
+            exp_annotations:
+              summary: "МИС не может проверить код в Auth"
+              trace_id: trace-test
+              trace_url: "http://grafana.test/explore"
+      - eval_time: 11m
+        alertname: SeedAuthCodeCheckTimeout
+        exp_alerts: *firing
+      - eval_time: 12m
+        alertname: SeedAuthCodeCheckTimeout
+        exp_alerts: []

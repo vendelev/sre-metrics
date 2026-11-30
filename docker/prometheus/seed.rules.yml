@@ -1,0 +1,16 @@
+# Окно 25 минут сохраняет разовую точку без фонового источника, а её значение
+# (срок окончания) снимает алерт. Чтобы алерт был активен 10 минут после срабатывания,
+# seed задаёт срок с запасом на выдержку и интервал вычисления.
+groups:
+  - name: seed
+    rules:
+      - alert: SeedAuthCodeCheckTimeout
+        expr: max_over_time(seed_auth_code_check_timeout_until_timestamp_seconds{environment="seed",node!=""}[25m]) > time()
+        for: 1m
+        labels:
+          severity: warning
+          service: demo-auth
+        annotations:
+          summary: "МИС не может проверить код в Auth"
+          trace_id: "{{ $labels.trace_id }}"
+          trace_url: "{{ $labels.trace_url }}"

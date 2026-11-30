@@ -1,0 +1,29 @@
+# Адрес, хеши пользователей и токен поступают через конфигурацию Compose.
+listen-http: ":8080"
+experimental-listen-admin-unix: "-"
+
+# Один постоянный том для сообщений, учётных записей и вложений.
+cache-file: /var/lib/ntfy/cache.db
+cache-duration: 24h
+auth-file: /var/lib/ntfy/user.db
+auth-default-access: deny-all
+auth-access:
+  - "metrics-publisher:metrics-alerts:wo"
+  - "metrics-reader:metrics-alerts:ro"
+attachment-cache-dir: /var/lib/ntfy/attachments
+attachment-total-size-limit: 32M
+attachment-file-size-limit: 2M
+attachment-expiry-duration: 3h
+
+enable-login: true
+require-login: true
+enable-signup: false
+enable-reservations: false
+
+# Traefik передаёт адрес клиента; прямой доступ допустим только из доверенной сети.
+behind-proxy: true
+proxy-forwarded-header: X-Forwarded-For
+
+log-level: info
+log-format: json
+manager-interval: 5m

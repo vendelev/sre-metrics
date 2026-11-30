@@ -2,7 +2,8 @@
 
 Основной [docker-compose.yml](../../docker-compose.yml) запускает `user-login-metrics`
 (сервис [user-login](../../backend/user-login/README.md)) и основной Collector,
-а через `include` подключает [Grafana, Prometheus, Tempo и Loki](../../docker-compose.grafana.yml).
+а через `include` подключает [Grafana, Prometheus, Tempo и Loki](../../docker-compose.grafana.yml)
+и [Alertmanager → Keep → ntfy](../../docs/alerting.md).
 Локальный `docker-compose.override.yml` не требуется.
 
 ## Потоки данных
@@ -55,17 +56,19 @@ Grafana доступна через существующий Traefik в `sptr_al
 `ENTERPRISE_NAME` задаёт домен существующего маршрута приёма внешних трейсов
 `http://${ENTERPRISE_NAME}.test/otel/v1/traces`; этот маршрут не публикует API событий.
 
-Из корня проекта:
+Подготовьте `.env.alerting` по [инструкции алертинга](../../docs/alerting.md).
+Затем из корня проекта:
 
 ```sh
 export ENTERPRISE_NAME=metrics
 test -e .env || cp .env.example .env
 # Настройте ноду, окружение и остальные значения в .env.
-docker compose config --quiet
-docker compose up -d --build
+make up
 docker compose ps -a
 docker compose logs --tail=100 user-login-metrics metrics-otel-collector
 ```
+
+Grafana alerting остаётся отключённым: источником сигналов служит Prometheus.
 
 При обновлении ранее запущенного стенда проверьте `docker compose ps -a`.
 Если остались контейнеры удалённых сервисов, добавьте `--remove-orphans` к команде

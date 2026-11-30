@@ -1,0 +1,19 @@
+workflow:
+  id: metrics-refresh-topology
+  name: Обновление топологии сервисов
+  description: Обновляет карту из метрик связей Tempo, не загружая алерты Grafana.
+  tags: [metrics-topology]
+  triggers:
+    - type: interval
+      value: 60
+  steps:
+    - name: refresh-topology
+      if: "'{{ secrets.topology_ready }}' == 'true'"
+      provider:
+        type: python
+        with:
+          imports: runpy
+          code: >-
+            runpy.run_path('/etc/keep/workflows/refresh_topology.py')['refresh'](
+              '{{ secrets.topology_provider_id }}'
+            )

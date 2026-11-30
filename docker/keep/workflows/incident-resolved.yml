@@ -1,0 +1,45 @@
+workflow:
+  id: metrics-prometheus-incident-resolved
+  name: Восстановление метрик Prometheus
+  description: Уведомление всем подписчикам при закрытии инцидента после восстановления.
+  tags: [metrics-ntfy]
+  triggers:
+    - type: incident
+      events:
+        - updated
+  actions:
+    - name: notify-ntfy
+      # rule_fingerprint состоит из alertname, node и environment.
+      condition:
+        - name: is_seed
+          type: assert
+          assert: >-
+            len('{{ incident.rule_fingerprint }}'.split(',')) == 3 and
+            '{{ incident.rule_fingerprint }}'.split(',')[0] in ('SeedAuthCodeCheckTimeout', 'FileInboxLagHigh', 'FileInboxVolumeUsageHigh') and
+            '{{ incident.rule_fingerprint }}'.split(',')[2] == 'seed' and
+            '{{ incident.rule_fingerprint }}'.split(',')[1].startswith('seed-') and
+            len('{{ incident.rule_fingerprint }}'.split(',')[1]) == 37 and
+            all([digit in '0123456789abcdef' for digit in '{{ incident.rule_fingerprint }}'.split(',')[1][5:]])
+      # Keep 0.55.0 выставляет end_time при ручном закрытии, но не при all_resolved.
+      if: >-
+        '{{ incident.incident_type }}' == 'rule' and
+        '{{ incident.status.value }}' == 'resolved' and
+        "'prometheus'" in "{{ incident.alert_sources }}" and
+        '{{ incident.end_time }}' in ('', 'None')
+      provider:
+        type: http
+        with:
+          url: http://ntfy:8080/
+          method: POST
+          timeout: 5
+          headers:
+            Authorization: "Bearer {{ secrets.ntfy_publish_token }}"
+            Content-Type: application/json
+            # Повтор обновляет ту же карточку в клиентах с поддержкой sequence ID.
+            X-Sequence-ID: "resolved-{{ incident.id }}"
+          body:
+            topic: metrics-alerts
+            title: "{{#is_seed}}[SEED] {{/is_seed}}Метрики восстановлены"
+            priority: 3
+            message: "Поломка устранена: {{ incident.rule_fingerprint }}. Все связанные сигналы восстановлены."
+            click: "{{ secrets.keep_public_url }}/incidents/{{ incident.id }}/alerts"

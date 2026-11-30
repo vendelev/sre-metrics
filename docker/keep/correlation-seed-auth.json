@@ -1,0 +1,29 @@
+{
+  "enabled": true,
+  "ruleName": "metrics-seed-auth-by-node",
+  "sqlQuery": {
+    "sql": "(source = :p1 AND name = :p2 AND environment = :p3)",
+    "params": {
+      "p1": "prometheus",
+      "p2": "SeedAuthCodeCheckTimeout",
+      "p3": "seed"
+    }
+  },
+  "celQuery": "source == \"prometheus\" && name == \"SeedAuthCodeCheckTimeout\" && environment == \"seed\"",
+  "timeframeInSeconds": 7689600,
+  "timeUnit": "seconds",
+  "groupingCriteria": [
+    "labels.alertname",
+    "labels.node",
+    "environment"
+  ],
+  "groupDescription": "Синтетический тайм-аут проверки кода в Auth на ноде одного запуска.",
+  "requireApprove": false,
+  "resolveOn": "all_resolved",
+  "createOn": "any",
+  "incidentNameTemplate": "{{ alert.annotations.summary }} / {{ alert.labels.node }}",
+  "incidentPrefix": null,
+  "multiLevel": false,
+  "threshold": 1,
+  "assignee": null
+}

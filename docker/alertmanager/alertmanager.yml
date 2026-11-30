@@ -1,0 +1,27 @@
+global:
+    resolve_timeout: 5m
+
+route:
+    receiver: drop-without-identity
+    group_by: [alertname, environment, node]
+    group_wait: 10s
+    group_interval: 30s
+    repeat_interval: 30m
+    routes:
+        - receiver: keep
+          matchers:
+              - 'node=~".+"'
+              - 'environment=~".+"'
+
+receivers:
+    - name: drop-without-identity
+    - name: keep
+      webhook_configs:
+          - url: http://keep-backend:8080/alerts/event/prometheus
+            send_resolved: true
+            timeout: 10s
+            http_config:
+                follow_redirects: false
+                basic_auth:
+                    username: api_key
+                    password_file: /run/secrets/keep-api-key

@@ -1,0 +1,118 @@
+services:
+    alertmanager:
+        image: prom/alertmanager:v0.35.1
+        restart: unless-stopped
+        command:
+            - --config.file=/etc/alertmanager/alertmanager.yml
+            - --storage.path=/alertmanager
+            - --data.retention=120h
+            - --cluster.listen-address=
+            - --web.timeout=10s
+            - --web.get-concurrency=4
+        mem_limit: 128m
+        cpus: 0.25
+        # Compose не поддерживает secret из окружения с read_only rootfs.
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        stop_grace_period: 15s
+        depends_on:
+            keep-configure:
+                condition: service_completed_successfully
+        labels:
+            - "traefik.enable=false"
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:9093/-/ready"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 10s
+        volumes:
+            - ./docker/alertmanager:/etc/alertmanager:ro
+            - alertmanager-data:/alertmanager
+        secrets:
+            - source: keep-webhook-key
+              target: keep-api-key
+        logging:
+            driver: json-file
+            options:
+                max-file: "2"
+                max-size: 5m
+
+    # Одноразовая подготовка прав тома; сам ntfy работает без root.
+    ntfy-storage-init:
+        image: binwiederhier/ntfy:v2.38.3
+        user: "0:0"
+        entrypoint: ["/bin/sh", "-ec"]
+        command: ["chown 65534:65534 /var/lib/ntfy"]
+        restart: "no"
+        network_mode: none
+        read_only: true
+        cap_drop: [ALL]
+        cap_add: [CHOWN, DAC_OVERRIDE]
+        security_opt: [no-new-privileges:true]
+        mem_limit: 32m
+        cpus: 0.25
+        labels:
+            - "traefik.enable=false"
+        volumes:
+            - ntfy-data:/var/lib/ntfy
+        logging:
+            driver: json-file
+            options:
+                max-file: "2"
+                max-size: 1m
+
+    ntfy:
+        image: binwiederhier/ntfy:v2.38.3
+        user: "65534:65534"
+        restart: unless-stopped
+        command: ["serve"]
+        depends_on:
+            ntfy-storage-init:
+                condition: service_completed_successfully
+        environment:
+            NTFY_BASE_URL: ${ALERTING_PUBLIC_SCHEME:-http}://${NTFY_DOMAIN:-ntfy.test}
+            NTFY_AUTH_USERS: >-
+                metrics-publisher:${NTFY_PUBLISHER_PASSWORD_HASH:?Задайте bcrypt-хеш publisher в .env.alerting}:user,metrics-reader:${NTFY_READER_PASSWORD_HASH:?Задайте bcrypt-хеш reader в .env.alerting}:user
+            NTFY_AUTH_TOKENS: metrics-publisher:${NTFY_PUBLISHER_TOKEN:?Задайте токен publisher в .env.alerting}
+        mem_limit: 128m
+        cpus: 0.25
+        read_only: true
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        stop_grace_period: 15s
+        tmpfs:
+            - /tmp:size=16m,mode=1777
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=sptr_all"
+            - "traefik.http.routers.metrics-ntfy.rule=Host(`${NTFY_DOMAIN:-ntfy.test}`)"
+            - "traefik.http.routers.metrics-ntfy.entrypoints=${ALERTING_TRAEFIK_ENTRYPOINT:-web}"
+            - "traefik.http.routers.metrics-ntfy.tls=${ALERTING_TRAEFIK_TLS:-false}"
+            - "traefik.http.routers.metrics-ntfy.service=metrics-ntfy"
+            - "traefik.http.services.metrics-ntfy.loadbalancer.server.port=8080"
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/v1/health"]
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 10s
+        volumes:
+            - ./docker/ntfy:/etc/ntfy:ro
+            - ntfy-data:/var/lib/ntfy
+        networks:
+            - default
+            - all
+        logging:
+            driver: json-file
+            options:
+                max-file: "2"
+                max-size: 5m
+
+volumes:
+    alertmanager-data:
+    ntfy-data:
+
+secrets:
+    keep-webhook-key:
+        environment: KEEP_WEBHOOK_API_KEY

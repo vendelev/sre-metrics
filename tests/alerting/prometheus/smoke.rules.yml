@@ -1,0 +1,10 @@
+groups:
+  - name: smoke
+    rules:
+      - alert: AlertingSmoke
+        expr: metrics_alerting_smoke > 0
+        for: 12s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Синтетическая проверка алертинга: {{ $labels.node }}"

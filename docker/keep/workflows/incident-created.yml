@@ -1,0 +1,41 @@
+workflow:
+  id: metrics-prometheus-incident-created
+  name: Новая поломка метрик Prometheus
+  description: Уведомление всем подписчикам при создании инцидента без повторов firing и ACK.
+  tags: [metrics-ntfy]
+  triggers:
+    - type: incident
+      events:
+        - created
+  actions:
+    - name: notify-ntfy
+      # rule_fingerprint состоит из alertname, node и environment.
+      condition:
+        - name: is_seed
+          type: assert
+          assert: >-
+            len('{{ incident.rule_fingerprint }}'.split(',')) == 3 and
+            '{{ incident.rule_fingerprint }}'.split(',')[0] in ('SeedAuthCodeCheckTimeout', 'FileInboxLagHigh', 'FileInboxVolumeUsageHigh') and
+            '{{ incident.rule_fingerprint }}'.split(',')[2] == 'seed' and
+            '{{ incident.rule_fingerprint }}'.split(',')[1].startswith('seed-') and
+            len('{{ incident.rule_fingerprint }}'.split(',')[1]) == 37 and
+            all([digit in '0123456789abcdef' for digit in '{{ incident.rule_fingerprint }}'.split(',')[1][5:]])
+      if: >-
+        '{{ incident.incident_type }}' == 'rule' and
+        '{{ incident.status.value }}' == 'firing' and
+        "'prometheus'" in "{{ incident.alert_sources }}"
+      provider:
+        type: http
+        with:
+          url: http://ntfy:8080/
+          method: POST
+          timeout: 5
+          headers:
+            Authorization: "Bearer {{ secrets.ntfy_publish_token }}"
+            Content-Type: application/json
+          body:
+            topic: metrics-alerts
+            title: "{{#is_seed}}[SEED] {{/is_seed}}Новая поломка метрик"
+            priority: 4
+            message: "Обнаружена поломка: {{ incident.rule_fingerprint }}. Примите инцидент в Keep; принятие назначит его вам."
+            click: "{{ secrets.keep_public_url }}/incidents/{{ incident.id }}/alerts"
