@@ -125,6 +125,7 @@ services:
             - "traefik.http.routers.sptr-grafana.rule=Host(`${GRAFANA_DOMAIN:-grafana.test}`)"
             - "traefik.http.routers.sptr-grafana.entrypoints=web"
             - "traefik.http.routers.sptr-grafana.priority=100"
+            - "traefik.http.routers.sptr-grafana.observability.tracing=false"
             - "traefik.http.services.sptr-grafana.loadbalancer.server.port=3000"
         environment:
             GF_SERVER_ROOT_URL: http://${GRAFANA_DOMAIN:-grafana.test}/

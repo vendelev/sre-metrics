@@ -8,6 +8,48 @@ include:
       env_file: .env.example-service
 
 services:
+    traefik:
+        image: ${TRAEFIK_IMAGE:-traefik:v3.7.9}
+        container_name: ${COMPOSE_PROJECT_NAME}-traefik
+        hostname: ${COMPOSE_PROJECT_NAME}-traefik
+        restart: unless-stopped
+        command:
+            - --entrypoints.web.address=:80
+            - --entrypoints.metrics.address=:9090
+            - --providers.docker=true
+            - --providers.docker.exposedbydefault=false
+            - --providers.docker.network=sptr_all
+            - --api.dashboard=true
+            - --api.insecure=true
+            - --metrics.prometheus=true
+            - --metrics.prometheus.entrypoint=metrics
+            - --log.level=INFO
+            - --accesslog=true
+            - --accesslog.fields.headers.defaultmode=drop
+            - --accesslog.fields.headers.names.X-Request-ID=keep
+            - --accesslog.fields.headers.names.traceparent=keep
+            - --tracing=true
+            - --tracing.addinternals=true
+            - --tracing.serviceName=${COMPOSE_PROJECT_NAME}-traefik
+            - --tracing.sampleRate=1.0
+            - --tracing.otlp.grpc=true
+            - --tracing.otlp.grpc.endpoint=${COMPOSE_PROJECT_NAME}-otel-collector:4317
+            - --tracing.otlp.grpc.insecure=true
+        ports:
+            - "80:80"
+            - "127.0.0.1:8080:8080"
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock:ro
+        labels:
+            - "traefik.enable=false"
+        logging:
+            options:
+                max-file: "2"
+                max-size: 5m
+        networks:
+            - default
+            - all
+
     user-login-metrics:
         build:
             context: .
@@ -18,7 +60,7 @@ services:
             - .env
         stop_grace_period: 15s
         depends_on:
-            metrics-otel-collector:
+            otel-collector:
                 condition: service_started
         mem_limit: 64m
         cpus: 0.25
@@ -54,9 +96,9 @@ services:
         networks:
             - all
 
-    metrics-otel-collector:
+    otel-collector:
         image: otel/opentelemetry-collector-contrib:0.165.0
-        container_name: metrics-otel-collector
+        container_name: ${COMPOSE_PROJECT_NAME}-otel-collector
         restart: unless-stopped
         labels:
             - "traefik.enable=false"

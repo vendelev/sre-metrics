@@ -1,8 +1,7 @@
 x-otel-environment: &otel-environment
     OTEL_ENABLED: ${OTEL_ENABLED:-true}
     OTEL_PHP_AUTOLOAD_ENABLED: ${OTEL_PHP_AUTOLOAD_ENABLED:-true}
-    OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-auth}
-    OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-}
+    OTEL_RESOURCE_ATTRIBUTES: ${EXAMPLE_SERVICE_OTEL_RESOURCE_ATTRIBUTES:-}
     OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
     OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://metrics-otel-collector:4318}
     OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER:-none}
@@ -39,6 +38,9 @@ services:
         <<: *service-base
         container_name: ${COMPOSE_PROJECT_NAME}-site
         hostname: ${COMPOSE_PROJECT_NAME}-site
+        environment:
+            <<: *otel-environment
+            OTEL_SERVICE_NAME: site
         labels:
             - "metrics.scrape=caddy"
             - "traefik.enable=true"
@@ -51,6 +53,9 @@ services:
         <<: *service-base
         container_name: ${COMPOSE_PROJECT_NAME}-auth
         hostname: ${COMPOSE_PROJECT_NAME}-auth
+        environment:
+            <<: *otel-environment
+            OTEL_SERVICE_NAME: auth
         labels:
             - "metrics.scrape=caddy"
             - "traefik.enable=true"

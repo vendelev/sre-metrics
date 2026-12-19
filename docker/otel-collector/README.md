@@ -1,6 +1,6 @@
 # Локальный стек наблюдаемости
 
-Основной [docker-compose.yml](../../docker-compose.yml) запускает `user-login-metrics`
+Основной [docker-compose.yml](../../docker-compose.yml) запускает Traefik, `user-login-metrics`
 (сервис [user-login](../../backend/user-login/README.md)) и основной Collector,
 а через `include` подключает [Grafana, Prometheus, Tempo и Loki](../../docker-compose.grafana.yml)
 и [Alertmanager → Keep → ntfy](../../docs/alerting.md).
@@ -11,7 +11,7 @@
 - Метрики сценариев: HTTP-события на `user-login-metrics:8080/metrics/b/user-login/events` → SDK user-login → OTLP/HTTP
   `metrics-otel-collector:4318/v1/metrics` → Prometheus exporter `metrics-otel-collector:8889`
   → scrape Prometheus → recording rules → Grafana.
-- Трейсы внешних приложений: основной Collector → Tempo.
+- Трейсы Traefik и внешних приложений: основной Collector → Tempo.
   Коннектор `spanmetrics` дополнительно формирует метрики спанов для Prometheus
   с префиксом `traces_span_metrics_`.
 - Логи внешних приложений: OTLP → основной Collector → Loki.
@@ -31,7 +31,14 @@ Collector читает [config.yaml](config.yaml), затем [local.yaml](local
 спаны с `server.address=localhost` и `url.path=/service/b/healthcheck`; ветка метрик
 спанов не фильтруется. Фильтр действует на отдельные спаны: если у healthcheck
 появятся дочерние спаны без этих атрибутов, они могут остаться в Tempo.
+Также в ветке Tempo отбрасываются клиентские спаны процесса Traefik, обращённые
+к `/var/run/docker.sock`; пользовательские HTTP-запросы этот фильтр не затрагивает.
+Для маршрута Grafana трассировка Traefik отключена: запросы к интерфейсу Grafana
+не создают спаны Traefik и не поступают в метрики спанов.
 Уже сохранённые трейсы не удаляются.
+PHP-сервисы `site` и `auth` получают Resource-атрибуты отдельно через
+`EXAMPLE_SERVICE_OTEL_RESOURCE_ATTRIBUTES` в `.env.example-service`; значение
+`OTEL_RESOURCE_ATTRIBUTES` Go-сервиса на них не распространяется.
 Доступ Alloy к Docker socket позволяет читать логи выбранных контейнеров; их содержимое
 может включать чувствительные данные, поэтому контролируйте состав записей и доступ к Grafana.
 После изменения конфигурации Alloy примените её командой `docker compose restart alloy`.
@@ -65,14 +72,22 @@ Prometheus загружает [контрактные recording rules](../../doc
 
 Нужны Docker с Compose, поддерживающим `include`, доступ к registry образов
 и существующая доверенная внешняя сеть `sptr_all` с отправителями событий.
+Для образа Traefik по умолчанию нужен доступ к приватному registry; альтернативный образ
+можно задать через `TRAEFIK_IMAGE`. Остановите другой Traefik перед запуском: порты
+80 и 8080 должны быть свободны.
 
-Grafana доступна через существующий Traefik в `sptr_all` по адресу
+Grafana доступна через Traefik этого проекта по адресу
 `http://grafana.test/`. Домен задаётся через `GRAFANA_DOMAIN`; добавьте его
 в локальное разрешение имён.
+Порт 80 доступен на сетевых интерфейсах хоста, поэтому ограничьте доступ
+сетевыми правилами. Dashboard доступен только на `localhost:8080`
+без отдельной аутентификации. HTTPS и локальный плагин из другого проекта не подключены.
+Доступ к Docker socket даёт Traefik широкие возможности управления Docker,
+несмотря на read-only mount.
 Задайте `GRAFANA_ADMIN_PASSWORD` перед первым запуском; умолчание `admin`
 допустимо только на изолированном локальном стенде.
-`ENTERPRISE_NAME` задаёт домен существующего маршрута приёма внешних трейсов
-`http://${ENTERPRISE_NAME}.test/otel/v1/traces`; этот маршрут не публикует API событий.
+Маршрут приёма внешних трейсов из другого проекта этим Traefik не настраивается;
+Collector доступен по OTLP внутри доверенной сети.
 
 Подготовьте `.env.alerting` по [инструкции алертинга](../../docs/alerting.md).
 Затем из корня проекта:

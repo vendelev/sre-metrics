@@ -3,6 +3,10 @@ processors:
     error_mode: ignore
     trace_conditions:
       - 'span.attributes["server.address"] == "localhost" and span.attributes["url.path"] == "/service/b/healthcheck"'
+  filter/tempo_traefik_docker:
+    error_mode: ignore
+    trace_conditions:
+      - 'resource.attributes["process.executable.name"] == "traefik" and span.kind == SPAN_KIND_CLIENT and span.attributes["server.address"] == "/var/run/docker.sock"'
 
 exporters:
   otlp/tempo:
@@ -25,7 +29,7 @@ service:
       exporters: [spanmetrics]
     traces/tempo:
       receivers: [otlp]
-      processors: [memory_limiter, resource/common, filter/tempo_healthcheck, batch]
+      processors: [memory_limiter, resource/common, filter/tempo_healthcheck, filter/tempo_traefik_docker, batch]
       exporters: [otlp/tempo]
     logs:
       receivers: [otlp]
