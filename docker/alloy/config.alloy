@@ -4,7 +4,7 @@ discovery.docker "local" {
 	match_first_network = false
 }
 
-discovery.relabel "caddy" {
+discovery.relabel "caddy_containers" {
 	targets = discovery.docker.local.targets
 
 	// Выбираем адреса контейнеров в сети, доступной Alloy.
@@ -30,6 +30,36 @@ discovery.relabel "caddy" {
 		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
 		target_label  = "service"
 	}
+}
+
+loki.source.docker "caddy_containers" {
+	host       = "unix:///var/run/docker.sock"
+	targets    = discovery.relabel.caddy_containers.output
+	forward_to = [loki.process.caddy_containers.receiver]
+}
+
+loki.process "caddy_containers" {
+	stage.json {
+		expressions = { request_uri = "request_uri" }
+	}
+
+	stage.drop {
+		source              = "request_uri"
+		value               = "/service/b/healthcheck"
+		drop_counter_reason = "healthcheck"
+	}
+
+	forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}
+
+discovery.relabel "caddy" {
+	targets = discovery.relabel.caddy_containers.output
 
 	// Все обнаруженные порты контейнера сводим к порту метрик Caddy.
 	rule {

@@ -9,6 +9,12 @@ datasources:
     editable: false
     jsonData:
       httpMethod: GET
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: '-1m'
+        spanEndTimeShift: '1m'
+        customQuery: true
+        query: '{stand="local"} | json | trace_id="$${__trace.traceId}"'
       serviceMap:
         datasourceUid: prometheus
       nodeGraph:
