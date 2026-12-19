@@ -96,8 +96,8 @@ func (s *Store) Scenarios() iter.Seq[*dScenario.Scenario] {
 }
 
 // CheckCapacity проверяет место для нового события и, при необходимости, сценария.
-func (s *Store) CheckCapacity(scenarioID uuid.UUID) error {
-	if record, ok := s.scenarios[scenarioID]; ok {
+func (s *Store) CheckCapacity(correlationId uuid.UUID) error {
+	if record, ok := s.scenarios[correlationId]; ok {
 		if len(record.eventIDs) >= s.limits.MaxEventsPerScenario {
 			return dError.ErrCapacityExceeded
 		}

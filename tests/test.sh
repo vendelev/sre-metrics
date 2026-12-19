@@ -85,7 +85,7 @@ timestamp() {
 event() {
   local scenario=$1 type=$2 source=$3 at=$4 mode=${5:-} id=${6:-}
   [[ -n "$id" ]] || id=$(uuid7)
-  printf '{"event_id":"%s","scenario_id":"%s","occurred_at":"%s","source":"%s","type":"%s"' \
+  printf '{"event_id":"%s","correlation_id":"%s","occurred_at":"%s","source":"%s","type":"%s"' \
     "$id" "$scenario" "$at" "$source" "$type"
   [[ -z "$mode" ]] || printf ',"mode":"%s"' "$mode"
   printf '}'
@@ -128,7 +128,7 @@ log_has() {
   local logs=$1 key=$2 value=$3 reason=$4 scenario=${5:-} line
   while IFS= read -r line; do
     if [[ "$line" == *"\"$key\":\"$value\""* && ( -z "$reason" || "$line" == *"\"reason\":\"$reason\""* ) &&
-      ( -z "$scenario" || "$line" == *"\"scenario_id\":\"$scenario\""* ) ]]; then
+      ( -z "$scenario" || "$line" == *"\"correlation_id\":\"$scenario\""* ) ]]; then
       return 0
     fi
   done <<< "$logs"
@@ -298,7 +298,7 @@ check_worker_logs() {
   done
   for i in "${!worker_checks[@]}"; do
     read -r reason id scenario label <<< "${worker_checks[i]}"
-    printf 'ОШИБКА: %s — не найден лог воркера: %s (event_id: %s, scenario_id: %s).\n' \
+    printf 'ОШИБКА: %s — не найден лог воркера: %s (event_id: %s, correlation_id: %s).\n' \
       "$label" "$reason" "$id" "$scenario" >&2
     failed=$((failed + 1))
   done

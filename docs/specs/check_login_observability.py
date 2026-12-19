@@ -98,7 +98,7 @@ def main():
         rejected += 1
 
     for event in accepted:
-        for field in ("event_id", "scenario_id", "occurred_at", "source", "type"):
+        for field in ("event_id", "correlation_id", "occurred_at", "source", "type"):
             missing = deepcopy(event)
             del missing[field]
             must_reject(missing)
@@ -119,7 +119,7 @@ def main():
                 event_validator.validate(empty_mode)
 
     base = accepted[0]
-    for field in ("event_id", "scenario_id"):
+    for field in ("event_id", "correlation_id"):
         for value in (
             "not-a-uuid",
             "",
@@ -146,7 +146,7 @@ def main():
             must_reject(invalid)
 
     # JSON Schema задаёт тип и длину ID; полный синтаксис проверяют Go HTTP-тесты.
-    for field in ("event_id", "scenario_id"):
+    for field in ("event_id", "correlation_id"):
         for value in (
             "019a0000-0000-4000-8000-000000000001",
             "019a0000-0000-7000-0000-000000000001",

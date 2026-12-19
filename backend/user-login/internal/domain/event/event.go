@@ -123,7 +123,7 @@ func ParseTime(value string, now time.Time) (time.Time, error) {
 // Само объявление структуры не обеспечивает проверку контракта.
 type Request struct {
 	EventID    uuid.UUID
-	ScenarioID uuid.UUID
+	CorrelationId uuid.UUID
 	OccurredAt time.Time
 	Source     Source
 	Type       Type

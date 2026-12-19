@@ -16,14 +16,14 @@ import (
 
 const (
 	eventID    = "019a0000-0000-7000-8000-000000000101"
-	scenarioID = "019a0000-0000-7000-8000-000000000001"
+	correlationId = "019a0000-0000-7000-8000-000000000001"
 )
 
 func eventJSON(at time.Time) string {
 	return fmt.Sprintf(`{
-		"event_id": %q, "scenario_id": %q, "occurred_at": %q,
+		"event_id": %q, "correlation_id": %q, "occurred_at": %q,
 		"source": "mis", "type": "login_started"
-	}`, eventID, scenarioID, at.Format("2006-01-02T15:04:05.000Z"))
+	}`, eventID, correlationId, at.Format("2006-01-02T15:04:05.000Z"))
 }
 
 // BR-57: полная очередь не принимает событие; после освобождения места приём возможен.
@@ -49,7 +49,7 @@ func TestNewHandlerWithQueue(t *testing.T) {
 	}
 	select {
 	case got := <-q.Events():
-		if got == nil || got.EventID.String() != eventID || got.ScenarioID.String() != scenarioID ||
+		if got == nil || got.EventID.String() != eventID || got.CorrelationId.String() != correlationId ||
 			!got.OccurredAt.Equal(now) || got.Source != dEvent.SourceMIS || got.Type != dEvent.LoginStarted ||
 			got.AuthMode != nil {
 			t.Fatalf("в очередь передано неверное событие: %+v", got)

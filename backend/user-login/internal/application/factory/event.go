@@ -12,7 +12,7 @@ import (
 
 type rawEvent struct {
 	EventID    string  `json:"event_id"`
-	ScenarioID string  `json:"scenario_id"`
+	CorrelationId string  `json:"correlation_id"`
 	OccurredAt string  `json:"occurred_at"`
 	Source     string  `json:"source"`
 	Type       string  `json:"type"`
@@ -37,7 +37,7 @@ func DecodeEvent(body io.Reader, now time.Time) (dEvent.Request, error) {
 		return dEvent.Request{}, errors.New("невалидное id события")
 	}
 
-	scenarioID, err := uuid.Parse(request.ScenarioID)
+	correlationId, err := uuid.Parse(request.CorrelationId)
 	if err != nil {
 		return dEvent.Request{}, errors.New("невалидное id сценария")
 	}
@@ -64,7 +64,7 @@ func DecodeEvent(body io.Reader, now time.Time) (dEvent.Request, error) {
 
 	event := dEvent.Request{
 		EventID:    eventID,
-		ScenarioID: scenarioID,
+		CorrelationId: correlationId,
 		OccurredAt: occurredAt,
 		Source:     source,
 		Type:       eventType,

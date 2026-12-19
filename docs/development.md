@@ -108,7 +108,7 @@ Endpoint, HTTP timeout, TLS и период экспорта задаются с
 occurred_at=$(date -u +%Y-%m-%dT%H:%M:%S.%3NZ)
 curl --max-time 3 -i http://127.0.0.1:8080/metrics/b/user-login/events \
   -H 'Content-Type: application/json' \
-  --data-binary "{\"event_id\":\"019aabcd-0000-7000-8000-000000000001\",\"scenario_id\":\"019aabcd-0000-7000-8000-000000000100\",\"occurred_at\":\"$occurred_at\",\"source\":\"mis\",\"type\":\"login_started\"}"
+  --data-binary "{\"event_id\":\"019aabcd-0000-7000-8000-000000000001\",\"correlation_id\":\"019aabcd-0000-7000-8000-000000000100\",\"occurred_at\":\"$occurred_at\",\"source\":\"mis\",\"type\":\"login_started\"}"
 ```
 
 Ожидается 202 без тела: событие принято в очередь, обработка ещё не подтверждена.
@@ -223,7 +223,7 @@ bash tests/test.sh --inbox
 тестового проекта.
 
 Для проверки обоих входов запустите `bash tests/test.sh --mixed`. Скрипт публикует
-начала и завершения файлами, а варианты входа — по HTTP с тем же `scenario_id`.
+начала и завершения файлами, а варианты входа — по HTTP с тем же `correlation_id`.
 По логам получателя проверяются обработка первого успешного сценария и отказ
 добавить новый факт к `unknown`. Если переопределяете `DOCKER_NETWORK` или
 `EVENTS_URL`, укажите сеть и адрес того же получателя.

@@ -14,14 +14,14 @@ import (
 )
 
 var (
-	scenarioID = uuid.MustParse("019aabcd-0000-7000-8000-000000000100")
+	correlationId = uuid.MustParse("019aabcd-0000-7000-8000-000000000100")
 	eventID    = uuid.MustParse("019aabcd-0000-7000-8000-000000000001")
 	wireTime   = "2026-11-02T12:00:00.000Z"
 )
 
 func eventBody(id uuid.UUID, kind, source, at, mode string) string {
-	body := fmt.Sprintf(`{"event_id":%q,"scenario_id":%q,"occurred_at":%q,"source":%q,"type":%q`,
-		id.String(), scenarioID, at, source, kind)
+	body := fmt.Sprintf(`{"event_id":%q,"correlation_id":%q,"occurred_at":%q,"source":%q,"type":%q`,
+		id.String(), correlationId, at, source, kind)
 	if mode != "" {
 		body += fmt.Sprintf(`,"mode":%q`, mode)
 	}
@@ -80,7 +80,7 @@ func TestEventFieldSchema(t *testing.T) {
 	valid := startedBody()
 	modeBody := eventBody(eventID, "login_mode_determined", "auth", wireTime, "credentials")
 	var cases []struct{ name, body string }
-	for _, field := range []string{"event_id", "scenario_id", "occurred_at", "source", "type", "mode"} {
+	for _, field := range []string{"event_id", "correlation_id", "occurred_at", "source", "type", "mode"} {
 		base := valid
 		if field == "mode" {
 			base = modeBody
@@ -90,7 +90,7 @@ func TestEventFieldSchema(t *testing.T) {
 		}
 		cases = append(cases, struct{ name, body string }{field + "/число", replaceField(base, field, "1")})
 	}
-	for _, field := range []string{"event_id", "scenario_id"} {
+	for _, field := range []string{"event_id", "correlation_id"} {
 		for _, id := range []string{
 			"", "не UUID", "019aabcd-0000-7000-8000-00000000000g",
 			"019aabcdx0000-7000-8000-000000000001",
@@ -184,7 +184,7 @@ func TestEventJSONDecoding(t *testing.T) {
 }
 
 func TestEventUUIDRepresentations(t *testing.T) {
-	for _, field := range []string{"event_id", "scenario_id"} {
+	for _, field := range []string{"event_id", "correlation_id"} {
 		for _, id := range []string{
 			"019aabcd-0000-4000-8000-000000000001",
 			"019aabcd-0000-7000-7000-000000000001",

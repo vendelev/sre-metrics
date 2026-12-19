@@ -21,7 +21,7 @@ import (
 )
 
 var (
-	scenarioID = uuid.MustParse("019aabcd-0000-7000-8000-000000000100")
+	correlationId = uuid.MustParse("019aabcd-0000-7000-8000-000000000100")
 	eventID    = uuid.MustParse("019aabcd-0000-7000-8000-000000000001")
 	wireTime   = "2026-11-02T12:00:00.000Z"
 )
@@ -60,8 +60,8 @@ func newFixture(t *testing.T) *fixture {
 }
 
 func eventBody(id uuid.UUID, kind, source, at, mode string) string {
-	body := fmt.Sprintf(`{"event_id":%q,"scenario_id":%q,"occurred_at":%q,"source":%q,"type":%q`,
-		id.String(), scenarioID, at, source, kind)
+	body := fmt.Sprintf(`{"event_id":%q,"correlation_id":%q,"occurred_at":%q,"source":%q,"type":%q`,
+		id.String(), correlationId, at, source, kind)
 	if mode != "" {
 		body += fmt.Sprintf(`,"mode":%q`, mode)
 	}
@@ -163,7 +163,7 @@ func TestControllerAcceptsEventTypes(t *testing.T) {
 				t.Fatal("событие не передано в приём")
 			}
 			e := f.accepted[0]
-			if e.EventID != eventID || e.ScenarioID != scenarioID || string(e.Type) != tc.kind ||
+			if e.EventID != eventID || e.CorrelationId != correlationId || string(e.Type) != tc.kind ||
 				string(e.Source) != tc.source || e.OccurredAt.Format("2006-01-02T15:04:05.000Z") != wireTime {
 				t.Fatalf("неверное преобразование события: %+v", e)
 			}
@@ -314,7 +314,7 @@ func TestControllerAcceptErrorsAndLogging(t *testing.T) {
 				}
 				if strings.Contains(w.Body.String(), cause.Error()) ||
 					strings.Contains(logs.String(), eventID.String()) ||
-					strings.Contains(logs.String(), scenarioID.String()) {
+					strings.Contains(logs.String(), correlationId.String()) {
 					t.Fatal("раскрыты детали ошибки или входящего события")
 				}
 			})

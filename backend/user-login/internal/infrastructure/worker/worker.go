@@ -152,7 +152,7 @@ func (w *Worker) processEvent(event *dEvent.Request) error {
 		attrs := []any{
 			slog.String("type", string(event.Type)),
 			slog.String("event_id", event.EventID.String()),
-			slog.String("scenario_id", event.ScenarioID.String()),
+			slog.String("correlation_id", event.CorrelationId.String()),
 			slog.String("reason", reason),
 		}
 		if reason == "internal_error" {
@@ -162,9 +162,9 @@ func (w *Worker) processEvent(event *dEvent.Request) error {
 		w.logger.Warn("событие отклонено при обработке", attrs...)
 		return nil
 	}
-	if result.NegativeDurationScenarioID != uuid.Nil {
+	if result.NegativeDurationCorrelationId != uuid.Nil {
 		w.logger.Warn("исходный момент успеха раньше начала: длительность не учитывается",
-			slog.String("scenario_id", result.NegativeDurationScenarioID.String()))
+			slog.String("correlation_id", result.NegativeDurationCorrelationId.String()))
 	}
 	return nil
 }

@@ -114,7 +114,7 @@ func TestAppAsyncAdmissionAndQueueDrain(t *testing.T) {
 			client := &http.Client{Timeout: time.Second}
 			defer client.CloseIdleConnections()
 			body := fmt.Sprintf(
-				`{"event_id":"019aabcd-0000-7000-8000-000000000004","scenario_id":"019aabcd-0000-7000-9000-000000000064","occurred_at":%q,"source":"mis","type":"login_failed"}`,
+				`{"event_id":"019aabcd-0000-7000-8000-000000000004","correlation_id":"019aabcd-0000-7000-9000-000000000064","occurred_at":%q,"source":"mis","type":"login_failed"}`,
 				tc.at.Format("2006-01-02T15:04:05.000Z"),
 			)
 			response, err := client.Post(
@@ -192,7 +192,7 @@ func TestAppQueueDrainDeadline(t *testing.T) {
 	client := &http.Client{Timeout: time.Second}
 	defer client.CloseIdleConnections()
 	body := fmt.Sprintf(
-		`{"event_id":"019aabcd-0000-7000-8000-000000000003","scenario_id":"019aabcd-0000-7000-9000-000000000100","occurred_at":%q,"source":"mis","type":"login_succeeded"}`,
+		`{"event_id":"019aabcd-0000-7000-8000-000000000003","correlation_id":"019aabcd-0000-7000-9000-000000000100","occurred_at":%q,"source":"mis","type":"login_succeeded"}`,
 		c.Now().Format("2006-01-02T15:04:05.000Z"),
 	)
 	response, err := client.Post(
@@ -221,7 +221,7 @@ func TestAppStoredDuplicateAge(t *testing.T) {
 	nextServiceMetrics(t, r, func(_ oteltest.Sample, v serviceValues) bool { return v.completed["success"] == 1 })
 	c.Advance(2 * time.Minute)
 	body := fmt.Sprintf(
-		`{"event_id":"019aabcd-0000-7000-8000-000000000001","scenario_id":"019aabcd-0000-7000-9000-000000000064","occurred_at":%q,"source":"mis","type":"login_succeeded"}`,
+		`{"event_id":"019aabcd-0000-7000-8000-000000000001","correlation_id":"019aabcd-0000-7000-9000-000000000064","occurred_at":%q,"source":"mis","type":"login_succeeded"}`,
 		at.Format("2006-01-02T15:04:05.000Z"),
 	)
 	client := &http.Client{Timeout: time.Second}

@@ -42,7 +42,7 @@ class TelemetryTest(unittest.TestCase):
             ],
         )
         self.assertEqual(len({UUID(e["event_id"]) for e in events}), 3)
-        self.assertEqual(len({UUID(e["scenario_id"]) for e in events}), 1)
+        self.assertEqual(len({UUID(e["correlation_id"]) for e in events}), 1)
         for event in events:
             self.assertRegex(event["occurred_at"], r"\.\d{3}Z$")
         start, mode, finish = [datetime.fromisoformat(e["occurred_at"].replace("Z", "+00:00")) for e in events]

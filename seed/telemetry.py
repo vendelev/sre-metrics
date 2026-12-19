@@ -64,7 +64,7 @@ def login_scenario(request, mode, *, failed=False, duration=None, trace=False):
     token_start = token_end - token_duration
     mode_at = token_start - 2 * step
 
-    scenario_id = str(uuid4())
+    correlation_id = str(uuid4())
     for source, kind, occurred_at in (
         ("mis", "login_started", started),
         ("auth", "login_mode_determined", mode_at),
@@ -72,7 +72,7 @@ def login_scenario(request, mode, *, failed=False, duration=None, trace=False):
     ):
         timestamp = EPOCH + timedelta(milliseconds=occurred_at)
         event = {
-            "scenario_id": scenario_id,
+            "correlation_id": correlation_id,
             "event_id": str(uuid4()),
             "occurred_at": timestamp.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
             "source": source,

@@ -79,7 +79,7 @@ func (s *stack) event(t *testing.T, scenario string, kind event.Type, mode event
 	id := fmt.Sprintf("019aabcd-0000-7000-8000-%012x", s.next)
 	e := event.Request{
 		EventID:    uuid.MustParse(id),
-		ScenarioID: uuid.MustParse(scenario),
+		CorrelationId: uuid.MustParse(scenario),
 		Type:       kind,
 		Source:     event.SourceMIS,
 		OccurredAt: at,
@@ -322,14 +322,14 @@ func TestRecorderSDKContract(t *testing.T) {
 
 func TestRecorderLateHistogram(t *testing.T) {
 	s := newStack(t)
-	scenarioID := "019aabcd-0000-7000-9000-000000009001"
-	s.event(t, scenarioID, event.LoginSucceeded, "", s.now)
+	correlationId := "019aabcd-0000-7000-9000-000000009001"
+	s.event(t, correlationId, event.LoginSucceeded, "", s.now)
 	before := sdkCollect(t, s)
 	if len(oteltest.Read(t, s.recorder).Durations) != 0 {
 		t.Fatal("успех без связанных фактов создал Histogram")
 	}
-	s.event(t, scenarioID, event.LoginStarted, "", s.now.Add(-time.Second))
-	s.event(t, scenarioID, event.LoginModeDetermined, event.LoginModeCredentials, s.now)
+	s.event(t, correlationId, event.LoginStarted, "", s.now.Add(-time.Second))
+	s.event(t, correlationId, event.LoginModeDetermined, event.LoginModeCredentials, s.now)
 	after := sdkCollect(t, s)
 	assertStableStarts(t, before, after)
 	values := oteltest.Read(t, s.recorder)

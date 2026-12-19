@@ -30,7 +30,7 @@ func serviceEventJSON(id, scenario int, kind string, at time.Time) string {
 		source, extra = "auth", `,"mode":"credentials"`
 	}
 	return fmt.Sprintf(
-		`{"event_id":"019aabcd-0000-7000-8000-%012x","scenario_id":"019aabcd-0000-7000-9000-%012x","occurred_at":%q,"source":%q,"type":%q%s}`,
+		`{"event_id":"019aabcd-0000-7000-8000-%012x","correlation_id":"019aabcd-0000-7000-9000-%012x","occurred_at":%q,"source":%q,"type":%q%s}`,
 		id,
 		scenario,
 		at.Format("2006-01-02T15:04:05.000Z"),
@@ -177,7 +177,7 @@ func serviceMetrics(t *testing.T, message *collector.ExportMetricsServiceRequest
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, forbidden := range []string{"019aabcd", "event_id", "scenario_id", "X-Test-Barrier", "http://"} {
+	for _, forbidden := range []string{"019aabcd", "event_id", "correlation_id", "X-Test-Barrier", "http://"} {
 		if strings.Contains(string(encoded), forbidden) {
 			t.Fatalf("посторонние данные: %s", forbidden)
 		}
