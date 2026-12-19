@@ -83,6 +83,16 @@
 	log_append http_referrer {header.Referer}
 	log_append http_user_agent {header.User-Agent}
 
+	@correlation_from_query query correlation_id=*
+
+	@correlation_from_header {
+		header X-Correlation-Id *
+		not query correlation_id=*
+	}
+
+	log_append @correlation_from_query <correlation_id {query.correlation_id}
+	log_append @correlation_from_header <correlation_id {header.X-Correlation-Id}
+
 	request_body {
 		max_size 200MB
 	}

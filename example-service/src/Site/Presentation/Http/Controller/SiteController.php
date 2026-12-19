@@ -28,12 +28,13 @@ final readonly class SiteController
     #[Get('/', middleware: [EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class])]
     public function index(Request $request): string|RedirectResponse|Response
     {
+        $correlationId = $request->query('correlation_id');
+
         if (!array_key_exists('code', $request->query())) {
             if ($request->session()->get('site_authenticated') === true) {
                 $html = $this->page();
-                $correlationId = $request->query('correlation_id');
                 $pending = $request->session()->get('login_pending', []);
-                if (is_string($correlationId) && isset($pending[$correlationId])) {
+                if (isset($pending[$correlationId])) {
                     unset($pending[$correlationId]);
                     $request->session()->put('login_pending', $pending);
                     $this->events->send($correlationId, 'mis', 'login_succeeded');
@@ -49,30 +50,28 @@ final readonly class SiteController
         }
 
         try {
-            $result = Http::timeout(3)->post(
-                rtrim(config('services.auth.url'), '/') . '/oauth2/check_code',
-                ['code' => $request->query('code')]
-            );
+            $result = Http::timeout(1.5)
+                ->withHeader('X-Correlation-Id', $correlationId)
+                ->post(
+                    rtrim(config('services.auth.url'), '/') . '/oauth2/check_code',
+                    ['code' => $request->query('code')]
+                );
         } catch (ConnectionException) {
-            return response('Error', 403);
+            return response('Error timeout', 500);
         }
 
         if (!$result->successful() || $result->json('status') !== 'ok') {
-            return response('Error', 403);
+            return response('Error status', 403);
         }
 
         $request->session()->regenerate();
         $request->session()->put('site_authenticated', true);
-        $correlationId = $request->query('correlation_id');
-        if (is_string($correlationId) && $correlationId !== '') {
-            $pending = $request->session()->get('login_pending', []);
-            $pending[$correlationId] = true;
-            $request->session()->put('login_pending', $pending);
 
-            return new RedirectResponse('/?' . http_build_query(['correlation_id' => $correlationId]));
-        }
+        $pending = $request->session()->get('login_pending', []);
+        $pending[$correlationId] = true;
+        $request->session()->put('login_pending', $pending);
 
-        return new RedirectResponse('/');
+        return new RedirectResponse('/?' . http_build_query(['correlation_id' => $correlationId]));
     }
 
     /**

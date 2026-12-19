@@ -34,8 +34,7 @@ final readonly class AuthController
                 <title>Вход</title>
             </head>
             <body>
-                <form action="/oauth2/index" method="post">
-                    <input type="hidden" name="correlation_id" value="{$correlationId}">
+                <form action="/oauth2/index?correlation_id={$correlationId}" method="post">
                     <label for="login">Логин</label>
                     <input id="login" name="login" type="text" autocomplete="username" required>
                     <label for="password">Пароль</label>
@@ -54,7 +53,7 @@ final readonly class AuthController
     public function index(Request $request): RedirectResponse
     {
         $code = number_format(microtime(true), 6, '.', '');
-        $correlationId = $request->input('correlation_id');
+        $correlationId = $request->query('correlation_id');
         $query = ['code' => $code];
         if (is_string($correlationId) && $correlationId !== '') {
             $this->events->send($correlationId, 'auth', 'login_mode_determined', 'credentials');
