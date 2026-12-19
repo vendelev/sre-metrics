@@ -89,7 +89,6 @@ services:
             - "traefik.http.routers.metrics-ntfy.rule=Host(`${NTFY_DOMAIN:-ntfy.test}`)"
             - "traefik.http.routers.metrics-ntfy.entrypoints=${ALERTING_TRAEFIK_ENTRYPOINT:-web}"
             - "traefik.http.routers.metrics-ntfy.tls=${ALERTING_TRAEFIK_TLS:-false}"
-            - "traefik.http.routers.metrics-ntfy.service=metrics-ntfy"
             - "traefik.http.services.metrics-ntfy.loadbalancer.server.port=8080"
         healthcheck:
             test: ["CMD", "wget", "-q", "-T", "3", "-O", "/dev/null", "http://127.0.0.1:8080/v1/health"]

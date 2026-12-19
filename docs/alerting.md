@@ -9,7 +9,7 @@ Grafana показывает метрики, но не отправляет ал
 
 Обычный `make up` запускает весь стенд вместе с алертингом. Корневой
 [Compose](../docker-compose.yml) подключает [Alertmanager и ntfy](../docker-compose.alerting.yml)
-и [Keep](../docker-compose.keep.yml) через `include` с отдельным `.env.alerting`.
+и [Keep](../docker-compose.incident.yml) через `include` с отдельным `.env.alerting`.
 Нужны Docker Compose с поддержкой `include`, Traefik и внешняя сеть `sptr_all`.
 
 Скопируйте [.env.alerting.example](../.env.alerting.example) в локальный

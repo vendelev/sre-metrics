@@ -49,10 +49,39 @@ services:
         networks:
             - default
 
+    alloy:
+        image: ${ALLOY_IMAGE:-grafana/alloy:v1.17.1}
+        restart: unless-stopped
+        command: ["run", "--storage.path=/var/lib/alloy/data", "/etc/alloy/config.alloy"]
+        environment:
+            SCRAPE_NETWORK: ${COMPOSE_PROJECT_NAME}_default
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock:ro
+            - ./docker/alloy/config.alloy:/etc/alloy/config.alloy:ro
+            - alloy_data:/var/lib/alloy/data
+        deploy:
+            resources:
+                limits:
+                    cpus: "0.5"
+                    memory: 256M
+        logging:
+            options:
+                max-file: "2"
+                max-size: 5m
+        networks:
+            - default
+
     prometheus:
         image: ${PROMETHEUS_IMAGE:-prom/prometheus:v3.15.1}
         container_name: test-xmis-prometheus
         restart: always
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=sptr_all"
+            - "traefik.http.routers.sptr-prometheus.rule=Host(`${PROMETHEUS_DOMAIN:-prometheus.test}`)"
+            - "traefik.http.routers.sptr-prometheus.entrypoints=web"
+            - "traefik.http.routers.sptr-prometheus.priority=100"
+            - "traefik.http.services.sptr-prometheus.loadbalancer.server.port=9090"
         command:
             - --config.file=/etc/prometheus/prometheus.yml
             - --web.enable-remote-write-receiver
@@ -96,7 +125,6 @@ services:
             - "traefik.http.routers.sptr-grafana.rule=Host(`${GRAFANA_DOMAIN:-grafana.test}`)"
             - "traefik.http.routers.sptr-grafana.entrypoints=web"
             - "traefik.http.routers.sptr-grafana.priority=100"
-            - "traefik.http.routers.sptr-grafana.service=sptr-grafana"
             - "traefik.http.services.sptr-grafana.loadbalancer.server.port=3000"
         environment:
             GF_SERVER_ROOT_URL: http://${GRAFANA_DOMAIN:-grafana.test}/
@@ -143,6 +171,7 @@ volumes:
     grafana_data:
     tempo_data:
     loki_data:
+    alloy_data:
 
 networks:
     all:

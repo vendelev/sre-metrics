@@ -151,7 +151,6 @@ services:
             - "traefik.http.routers.metrics-keep.rule=Host(`${KEEP_DOMAIN:-keep.test}`)"
             - "traefik.http.routers.metrics-keep.entrypoints=${ALERTING_TRAEFIK_ENTRYPOINT:-web}"
             - "traefik.http.routers.metrics-keep.tls=${ALERTING_TRAEFIK_TLS:-false}"
-            - "traefik.http.routers.metrics-keep.service=metrics-keep"
             - "traefik.http.services.metrics-keep.loadbalancer.server.port=3000"
         networks:
             - default
@@ -179,7 +178,6 @@ services:
             - "traefik.http.routers.metrics-keep-ws.rule=Host(`${KEEP_WEBSOCKET_DOMAIN:-keep-ws.test}`)"
             - "traefik.http.routers.metrics-keep-ws.entrypoints=${ALERTING_TRAEFIK_ENTRYPOINT:-web}"
             - "traefik.http.routers.metrics-keep-ws.tls=${ALERTING_TRAEFIK_TLS:-false}"
-            - "traefik.http.routers.metrics-keep-ws.service=metrics-keep-ws"
             - "traefik.http.services.metrics-keep-ws.loadbalancer.server.port=6001"
         networks:
             - default

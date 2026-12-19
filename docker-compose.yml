@@ -2,7 +2,7 @@ include:
     - docker-compose.grafana.yml
     - path: docker-compose.alerting.yml
       env_file: .env.alerting
-    - path: docker-compose.keep.yml
+    - path: docker-compose.incident.yml
       env_file: .env.alerting
     - path: docker-compose.example-service.yml
       env_file: .env.example-service

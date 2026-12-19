@@ -1,0 +1,61 @@
+discovery.docker "local" {
+	host                = "unix:///var/run/docker.sock"
+	refresh_interval    = "10s"
+	match_first_network = false
+}
+
+discovery.relabel "caddy" {
+	targets = discovery.docker.local.targets
+
+	// Выбираем адреса контейнеров в сети, доступной Alloy.
+	rule {
+		action        = "keep"
+		source_labels = ["__meta_docker_container_label_metrics_scrape", "__meta_docker_network_name"]
+		regex         = "caddy;" + sys.env("SCRAPE_NETWORK")
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_name"]
+		regex         = "/(.+)"
+		target_label  = "instance"
+	}
+
+	// Локальный стенд и имя сервиса используются в дашборде Caddy.
+	rule {
+		target_label = "stand"
+		replacement  = "local"
+	}
+
+	rule {
+		source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+		target_label  = "service"
+	}
+
+	// Все обнаруженные порты контейнера сводим к порту метрик Caddy.
+	rule {
+		source_labels = ["__address__"]
+		regex         = "(.+):[0-9]+"
+		replacement   = "${1}:9090"
+		target_label  = "__address__"
+	}
+
+	rule {
+		action = "labeldrop"
+		regex  = "__meta_docker_.*"
+	}
+}
+
+prometheus.scrape "caddy" {
+	targets         = discovery.relabel.caddy.output
+	forward_to      = [prometheus.remote_write.local.receiver]
+	job_name        = "caddy"
+	scrape_interval = "60s"
+	scrape_timeout  = "10s"
+	sample_limit    = 10000
+}
+
+prometheus.remote_write "local" {
+	endpoint {
+		url = "http://prometheus:9090/api/v1/write"
+	}
+}
