@@ -38,6 +38,7 @@ services:
     site:
         <<: *service-base
         container_name: ${COMPOSE_PROJECT_NAME}-site
+        hostname: ${COMPOSE_PROJECT_NAME}-site
         labels:
             - "metrics.scrape=caddy"
             - "traefik.enable=true"
@@ -49,11 +50,12 @@ services:
     auth:
         <<: *service-base
         container_name: ${COMPOSE_PROJECT_NAME}-auth
+        hostname: ${COMPOSE_PROJECT_NAME}-auth
         labels:
             - "metrics.scrape=caddy"
             - "traefik.enable=true"
             - "traefik.docker.network=sptr_all"
-            - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.rule=Host(`${EXAMPLE_SERVICE_DOMAIN:-example-service.test}`) && Path(`/oauth2/access_token`)"
+            - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.rule=Host(`${EXAMPLE_SERVICE_DOMAIN:-example-service.test}`) && PathPrefix(`/oauth2/`)"
             - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.entrypoints=web"
             - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.priority=100"
             - "traefik.http.services.${COMPOSE_PROJECT_NAME}-auth.loadbalancer.server.port=80"
