@@ -1,3 +1,9 @@
+processors:
+  filter/tempo_healthcheck:
+    error_mode: ignore
+    trace_conditions:
+      - 'span.attributes["server.address"] == "localhost" and span.attributes["url.path"] == "/service/b/healthcheck"'
+
 exporters:
   otlp/tempo:
     endpoint: tempo:4317
@@ -16,7 +22,11 @@ exporters:
 service:
   pipelines:
     traces:
-      exporters: [otlp/tempo, spanmetrics]
+      exporters: [spanmetrics]
+    traces/tempo:
+      receivers: [otlp]
+      processors: [memory_limiter, resource/common, filter/tempo_healthcheck, batch]
+      exporters: [otlp/tempo]
     logs:
       receivers: [otlp]
       processors: [memory_limiter, resource/common, batch]
