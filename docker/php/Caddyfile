@@ -1,0 +1,108 @@
+{
+	auto_https off
+	admin off
+	metrics
+
+	# Обработчик PHP выполняется после выбора ветки маршрутизации.
+	order php after handle
+
+	frankenphp {
+		num_threads 2
+		max_threads 16
+		max_wait_time 60s
+		max_idle_time 30s
+	}
+
+	log default {
+		output stdout
+		format json {
+			time_key timestamp
+			time_format common_log
+			time_local
+		}
+	}
+
+	servers {
+		timeouts {
+			read_body 300s
+		}
+	}
+
+	import /etc/caddy/conf.d/global/*.caddy
+}
+
+(otel) {
+	tracing {
+		span `{method} {host}{uri}`
+		span_attributes {
+			http.host {host}
+		}
+	}
+
+	header X-Trace-ID {http.vars.trace_id}
+}
+
+:80 {
+	encode zstd gzip
+
+	log {
+		output stdout
+		format filter {
+			wrap json {
+				time_key timestamp
+				time_format common_log
+				time_local
+			}
+
+			fields {
+				request>remote_ip rename remote_addr
+				request>headers>X-Request-Id rename request_id
+				request>method rename request_method
+				request>uri delete
+				request>host rename host
+				size rename body_bytes_sent
+				duration rename request_time
+				traceID rename trace_id
+				spanID rename span_id
+				request delete
+				bytes_read delete
+				user_id delete
+				resp_headers delete
+			}
+		}
+	}
+
+	@accesslog_excluded path /favicon.ico /robots.txt *.avif *.bmp *.css *.csv *.eot *.gif *.ico *.jpeg *.jpg *.js *.json *.map *.mjs *.mp3 *.mp4 *.otf *.png *.svg *.txt *.wav *.webm *.webp *.woff *.woff2 *.xml *.zip *.rar *.pdf *.ttf
+	log_skip @accesslog_excluded
+	log_append proxy_hostname {system.hostname}
+	log_append remote_addr {remote_host}
+	log_append host {host}
+	log_append request_method {method}
+	log_append <request_uri {uri}
+	log_append request_id {header.X-Request-Id}
+	log_append http_referrer {header.Referer}
+	log_append http_user_agent {header.User-Agent}
+
+	request_body {
+		max_size 200MB
+	}
+
+	@backend_php vars xmis_backend_php yes
+
+	handle {
+		import otel
+		root * /var/www/backend/public
+
+		route {
+			try_files /index.php =404
+			vars xmis_backend_php yes
+		}
+	}
+
+	# Все запросы приложения помечаются в HTTP-метриках как handler="php".
+	php @backend_php
+}
+
+:9090 {
+	metrics
+}

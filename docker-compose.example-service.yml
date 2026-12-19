@@ -1,0 +1,64 @@
+x-otel-environment: &otel-environment
+    OTEL_ENABLED: ${OTEL_ENABLED:-true}
+    OTEL_PHP_AUTOLOAD_ENABLED: ${OTEL_PHP_AUTOLOAD_ENABLED:-true}
+    OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-auth}
+    OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-}
+    OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-http/protobuf}
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://metrics-otel-collector:4318}
+    OTEL_LOGS_EXPORTER: ${OTEL_LOGS_EXPORTER:-none}
+    OTEL_METRICS_EXPORTER: ${OTEL_METRICS_EXPORTER:-otlp}
+    OTEL_TRACES_EXPORTER: ${OTEL_TRACES_EXPORTER:-otlp}
+    OTEL_TRACES_SAMPLER: ${OTEL_TRACES_SAMPLER:-parentbased_traceidratio}
+    OTEL_TRACES_SAMPLER_ARG: ${OTEL_TRACES_SAMPLER_ARG:-1}
+    OTEL_PROPAGATORS: tracecontext
+
+x-service-base: &service-base
+    build:
+        context: docker/php
+        target: php-dev
+    restart: always
+    environment: *otel-environment
+    volumes:
+        - ./example-service:/var/www/backend/
+    healthcheck:
+        test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9090/metrics >/dev/null || exit 1"]
+        interval: 60s
+        timeout: 2s
+        retries: 3
+        start_period: 1s
+    logging:
+        options:
+            max-file: "2"
+            max-size: 5m
+    networks:
+        - default
+        - all
+
+services:
+    site:
+        <<: *service-base
+        container_name: ${COMPOSE_PROJECT_NAME}-site
+        labels:
+            - "metrics.scrape=caddy"
+            - "traefik.enable=true"
+            - "traefik.docker.network=sptr_all"
+            - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-site.rule=Host(`${EXAMPLE_SERVICE_DOMAIN:-example-service.test}`)"
+            - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-site.entrypoints=web"
+            - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-site.priority=10"
+            - "traefik.http.services.${COMPOSE_PROJECT_NAME}-site.loadbalancer.server.port=80"
+    auth:
+        <<: *service-base
+        container_name: ${COMPOSE_PROJECT_NAME}-auth
+        labels:
+            - "metrics.scrape=caddy"
+            - "traefik.enable=true"
+            - "traefik.docker.network=sptr_all"
+            - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.rule=Host(`${EXAMPLE_SERVICE_DOMAIN:-example-service.test}`) && Path(`/oauth2/access_token`)"
+            - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.entrypoints=web"
+            - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.priority=100"
+            - "traefik.http.services.${COMPOSE_PROJECT_NAME}-auth.loadbalancer.server.port=80"
+
+networks:
+    all:
+        name: sptr_all
+        external: true

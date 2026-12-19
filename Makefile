@@ -4,10 +4,11 @@ KEEP_RULE_MODE ?= apply
 
 up:
 	docker compose config --quiet
+	docker compose build
 	docker compose stop alertmanager
 	docker compose up -d --wait --wait-timeout 300 --force-recreate ntfy keep-backend keep-frontend
 	docker compose up -d --wait --wait-timeout 300 --force-recreate alertmanager prometheus
-	docker compose up -d --build
+	docker compose up -d
 
 down:
 	docker compose --profile alerting-test down

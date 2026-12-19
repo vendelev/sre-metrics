@@ -4,6 +4,8 @@ include:
       env_file: .env.alerting
     - path: docker-compose.keep.yml
       env_file: .env.alerting
+    - path: docker-compose.example-service.yml
+      env_file: .env.example-service
 
 services:
     user-login-metrics:

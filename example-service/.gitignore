@@ -1,0 +1,13 @@
+/storage/*.key
+/vendor
+.env
+.env.backup
+.env.production
+.env.testing
+auth.json
+/public/dist
+/public/storage
+/storage/temp/*
+!/storage/temp/phpunit/
+/storage/temp/phpunit/*
+!/storage/temp/phpunit/.gitkeep

@@ -2,6 +2,7 @@
 /coverage.out
 .env
 .env.alerting
+/.env.example-service
 /..env.alerting.*
 __pycache__/
 .idea/

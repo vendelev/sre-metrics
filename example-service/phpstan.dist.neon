@@ -1,0 +1,31 @@
+parameters:
+    level: 8
+    paths:
+        - bootstrap/
+        - config/
+        - src/
+        - tests/
+    excludePaths:
+        - backend/bootstrap/cache/*
+    tmpDir: storage/temp/phpstan
+    configDirectories:
+        - config/
+        - src/*/Presentation/Config/
+    exceptions:
+        # https://phpstan.org/blog/bring-your-exceptions-under-control
+        check:
+            missingCheckedExceptionInThrows: true
+            tooWideThrowType: true
+        uncheckedExceptionClasses:
+            - Illuminate\Contracts\Container\BindingResolutionException
+            - Symfony\Component\Console\Exception\CommandNotFoundException
+            - Symfony\Component\Serializer\Exception\ExceptionInterface
+            - GuzzleHttp\Exception\GuzzleException
+            - RuntimeException
+            - InvalidArgumentException
+            - ValueError
+            - TypeError
+    strictRules:
+        allRules: false
+        dynamicCallOnStaticMethod: true
+        overwriteVariablesWithLoop: true
