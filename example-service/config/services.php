@@ -7,6 +7,9 @@ return [
     'auth' => [
         'url' => env('AUTH_SERVICE_URL', 'http://auth'),
     ],
+    'login_metrics' => [
+        'url' => env('LOGIN_METRICS_URL', 'http://user-login-metrics:8080'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

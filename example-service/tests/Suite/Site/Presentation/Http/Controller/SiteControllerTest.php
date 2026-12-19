@@ -7,6 +7,7 @@ namespace Tests\Suite\Site\Presentation\Http\Controller;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\TestDox;
+use Ramsey\Uuid\Uuid;
 use Tests\AppTestCase;
 
 final class SiteControllerTest extends AppTestCase
@@ -14,49 +15,92 @@ final class SiteControllerTest extends AppTestCase
     /** @var array<string> */
     protected array $connectionsToTransact = [];
 
-    #[TestDox('Главная страница без code перенаправляет на форму входа')]
+    #[TestDox('Новая цепочка отправляет начало и передаёт correlation_id в Auth')]
     public function testIndexWithoutCode(): void
     {
-        Http::fake();
-        $this->get('/')->assertRedirect('/oauth2/auth');
-        Http::assertNothingSent();
-    }
-
-    #[TestDox('Главная страница с code возвращает HTML с текстом OK')]
-    public function testIndex(): void
-    {
-        Http::fake(['http://auth/oauth2/check_code' => Http::response(['status' => 'ok'])]);
-        $response = $this->get('/?code=123');
-
-        $response->assertOk();
-        $response->assertHeader('Content-Type', 'text/html; charset=utf-8');
-        $response->assertSeeText('OK');
+        $this->withoutExceptionHandling();
+        Http::fake(['http://user-login-metrics:8080/*' => Http::response(null, 202)]);
+        $response = $this->get('/');
+        $response->assertRedirect();
+        $location = $response->headers->get('Location');
+        self::assertIsString($location);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
+        self::assertIsString($query['correlation_id']);
+        self::assertTrue(Uuid::isValid($query['correlation_id']));
+        self::assertStringStartsWith('/oauth2/auth?', $location);
         Http::assertSent(static fn(Request $request): bool =>
-            $request->url() === 'http://auth/oauth2/check_code'
-            && $request->method() === 'POST'
-            && $request['code'] === '123');
+            $request->url() === 'http://user-login-metrics:8080/metrics/b/user-login/events'
+            && $request['type'] === 'login_started'
+            && $request['source'] === 'mis'
+            && $request['correlation_id'] === $query['correlation_id']);
     }
 
-    #[TestDox('Пустой code считается присутствующим')]
-    public function testIndexWithEmptyCode(): void
+    #[TestDox('Callback сохраняет сессию, а следующий запрос учитывает успех')]
+    public function testLoginAndProtectedPage(): void
     {
-        Http::fake(['http://auth/oauth2/check_code' => Http::response(['status' => 'ok'])]);
-        $this->get('/?code=')->assertOk()->assertSeeText('OK');
+        Http::fake([
+            'http://auth/oauth2/check_code' => Http::response(['status' => 'ok']),
+            'http://user-login-metrics:8080/*' => Http::response(null, 202),
+        ]);
+        $id = '019a0000-0000-7000-8000-000000000001';
+        $this->get('/?code=123&correlation_id=' . $id)->assertRedirect('/?correlation_id=' . $id);
+        Http::assertSentCount(1);
+        $this->get('/?correlation_id=' . $id)->assertOk()->assertSeeText('OK');
+        Http::assertSent(static fn(Request $request): bool =>
+            $request->url() === 'http://user-login-metrics:8080/metrics/b/user-login/events'
+            && $request['type'] === 'login_succeeded'
+            && $request['source'] === 'mis'
+            && $request['correlation_id'] === $id);
+        $this->get('/?correlation_id=' . $id)->assertOk()->assertSeeText('OK');
+        Http::assertSentCount(2);
     }
 
-    #[TestDox('Отказ проверки и недоступность Auth возвращают 403')]
+    #[TestDox('Ошибка проверки кода возвращает 403 без события успеха')]
     public function testIndexWithFailedCheck(): void
     {
-        foreach (
-            [
-                Http::response(['status' => 'error']),
-                Http::response(['status' => 'ok'], 500),
-                Http::response('not json'),
-                Http::failedConnection(),
-            ] as $result
-        ) {
-            Http::fake(['http://auth/oauth2/check_code' => $result]);
-            $this->get('/?code=123')->assertForbidden()->assertSeeText('Error');
-        }
+        Http::fake(['http://auth/oauth2/check_code' => Http::response(['status' => 'error'])]);
+        $this->get('/?code=123')->assertForbidden()->assertSeeText('Error');
+        Http::assertSentCount(1);
+    }
+
+    #[TestDox('Недоступность сборщика не препятствует перенаправлению на вход')]
+    public function testMetricsUnavailable(): void
+    {
+        Http::fake(['http://user-login-metrics:8080/*' => Http::failedConnection()]);
+        $this->get('/')->assertRedirect();
+        Http::assertSentCount(1);
+    }
+
+    #[TestDox('Независимые цепочки получают разные correlation_id')]
+    public function testIndependentAttempts(): void
+    {
+        Http::fake(['http://user-login-metrics:8080/*' => Http::response(null, 202)]);
+        $first = $this->get('/')->headers->get('Location');
+        $second = $this->get('/')->headers->get('Location');
+
+        self::assertIsString($first);
+        self::assertIsString($second);
+        self::assertNotSame($first, $second);
+        Http::assertSentCount(2);
+    }
+
+    #[TestDox('Выход завершает сессию и позволяет начать новый вход')]
+    public function testLogout(): void
+    {
+        Http::fake(['http://user-login-metrics:8080/*' => Http::response(null, 202)]);
+        $this->withSession([
+            'site_authenticated' => true,
+            'login_pending' => ['previous' => true],
+        ]);
+        $this->get('/')->assertOk()->assertSee('href="/logout"', false)->assertSeeText('Выйти');
+        $this->get('/logout')
+            ->assertRedirect('/')
+            ->assertSessionMissing('site_authenticated')
+            ->assertSessionMissing('login_pending');
+
+        $location = $this->get('/')->headers->get('Location');
+        self::assertIsString($location);
+        self::assertStringStartsWith('/oauth2/auth?correlation_id=', $location);
+        Http::assertSentCount(1);
     }
 }

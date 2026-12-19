@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Illuminate\Auth\AuthServiceProvider;
 use Illuminate\Auth\Passwords\PasswordResetServiceProvider;
-use Illuminate\Cookie\CookieServiceProvider;
 use Illuminate\Pagination\PaginationServiceProvider;
 use Illuminate\Support\ServiceProvider;
 
@@ -134,7 +133,6 @@ return [
     'providers' => ServiceProvider::defaultProviders()
         ->except([
             AuthServiceProvider::class,
-            CookieServiceProvider::class,
             PaginationServiceProvider::class,
             PasswordResetServiceProvider::class,
         ])
