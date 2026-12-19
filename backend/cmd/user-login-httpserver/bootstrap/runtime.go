@@ -121,6 +121,9 @@ func (a *App) startTelemetry(ctx context.Context) error {
 	if err := a.metrics.Start(ctx); err != nil {
 		return fmt.Errorf("запуск OTLP pipeline: %w", err)
 	}
+	if err := a.traces.start(ctx); err != nil {
+		return fmt.Errorf("запуск трассировки: %w", err)
+	}
 	return a.module.Start(ctx, a.metrics.Meter(userlogin.ScopeName))
 }
 
@@ -181,6 +184,9 @@ func (a *App) shutdown(ctx context.Context) error {
 	// истёкшем контексте передаётся команда освобождения ресурсов.
 	if err := a.metrics.Shutdown(ctx); err != nil {
 		sdkErr = fmt.Errorf("освобождение SDK метрик: %w", err)
+	}
+	if err := a.traces.shutdown(ctx); err != nil {
+		sdkErr = errors.Join(sdkErr, fmt.Errorf("освобождение SDK трейсов: %w", err))
 	}
 	result := errors.Join(closeErr, httpErr, drainErr, a.taskErrors(), sdkErr)
 	if ctx.Err() != nil {

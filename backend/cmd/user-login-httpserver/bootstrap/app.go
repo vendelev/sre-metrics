@@ -56,6 +56,7 @@ func Run(ctx context.Context) error {
 type App struct {
 	server  pkgHttpServerApi.Server
 	metrics pkgOtlpApi.Pipeline
+	traces  *tracing
 	module  *userlogin.Module
 	cfg     appconfig.Config
 	logger  *slog.Logger
@@ -86,6 +87,7 @@ func newApp(
 		container.Provide(func() pkgHttpServerConfig.HTTP { return settings }),
 		container.Provide(func() *slog.Logger { return logger }),
 		container.Provide(func() clock.Clock { return domainClock }),
+		container.Provide(newTracing),
 		// Технический pipeline с View модуля-потребителя.
 		container.Provide(func(logger *slog.Logger) pkgOtlpApi.Pipeline {
 			return pkgOtlpBootstrap.New(logger.With("component", "otel"), userlogin.HistogramView())
@@ -107,12 +109,14 @@ func newApp(
 	if err := container.Invoke(func(
 		server pkgHttpServerApi.Server,
 		metrics pkgOtlpApi.Pipeline,
+		traces *tracing,
 		module *userlogin.Module,
 	) {
 		app = &App{
 			server:  server,
 			failed:  make(chan struct{}, 1),
 			metrics: metrics,
+			traces:  traces,
 			module:  module,
 			cfg:     process,
 			logger:  logger,

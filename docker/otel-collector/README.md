@@ -11,7 +11,7 @@
 - Метрики сценариев: HTTP-события на `user-login-metrics:8080/metrics/b/user-login/events` → SDK user-login → OTLP/HTTP
   `metrics-otel-collector:4318/v1/metrics` → Prometheus exporter `metrics-otel-collector:8889`
   → scrape Prometheus → recording rules → Grafana.
-- Трейсы Traefik и внешних приложений: основной Collector → Tempo.
+- Трейсы Traefik, внешних приложений и HTTP-входа user-login: основной Collector → Tempo.
   Коннектор `spanmetrics` дополнительно формирует метрики спанов для Prometheus
   с префиксом `traces_span_metrics_`.
 - Логи внешних приложений: OTLP → основной Collector → Loki.

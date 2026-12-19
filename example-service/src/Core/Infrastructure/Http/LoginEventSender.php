@@ -8,6 +8,7 @@ use App\Core\Domain\LoginEventSenderInterface;
 use DateTimeImmutable;
 use DateTimeZone;
 use Illuminate\Support\Facades\Http;
+use OpenTelemetry\Context\Context;
 use Psr\Log\LoggerInterface;
 use Ramsey\Uuid\Uuid;
 use Throwable;
@@ -37,7 +38,15 @@ final readonly class LoginEventSender implements LoginEventSenderInterface
                 $event['mode'] = $mode;
             }
 
-            defer(fn () => $this->deliver($event))->always();
+            $context = Context::getCurrent();
+            defer(function () use ($context, $event): void {
+                $scope = $context->activate();
+                try {
+                    $this->deliver($event);
+                } finally {
+                    $scope->detach();
+                }
+            })->always();
         } catch (Throwable) {
             $this->logger->warning('Не удалось подготовить событие входа', ['type' => $type]);
         }

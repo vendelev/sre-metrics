@@ -11,10 +11,15 @@ import (
 type rootHandlerIn struct {
 	dig.In
 
-	Routes []httproute.Route `group:"http-routes"`
+	Routes  []httproute.Route `group:"http-routes"`
+	Tracing *tracing
 }
 
 // rootHandler адаптирует группу маршрутов DI к generic-конструктору
 func rootHandler(in rootHandlerIn) (http.Handler, error) {
-	return httproute.NewRouter(in.Routes)
+	handler, err := httproute.NewRouter(in.Routes)
+	if err != nil {
+		return nil, err
+	}
+	return in.Tracing.handler(handler), nil
 }

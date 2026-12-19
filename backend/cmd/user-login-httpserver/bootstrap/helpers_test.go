@@ -4,6 +4,8 @@ import (
 	"context"
 	"log/slog"
 	"net"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"sync"
 	"sync/atomic"
@@ -64,6 +66,12 @@ func (c *barrierClock) Now() time.Time {
 func actualConfig(t *testing.T, r *oteltest.Receiver) (*userloginconfig.Config, pkgConfig.HTTP, appconfig.Config) {
 	t.Helper()
 	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", r.URL())
+	traces := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(traces.Close)
+	t.Setenv("OTEL_EXPORTER_OTLP_TRACES_ENDPOINT", traces.URL)
+	t.Setenv("OTEL_EXPORTER_OTLP_TRACES_TIMEOUT", "200")
 	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_TIMEOUT", "200")
 	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE", "cumulative")
 	t.Setenv("OTEL_METRIC_EXPORT_INTERVAL", "20")
