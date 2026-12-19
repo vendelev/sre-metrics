@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 return [
 
+    'auth' => [
+        'url' => env('AUTH_SERVICE_URL', 'http://auth'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

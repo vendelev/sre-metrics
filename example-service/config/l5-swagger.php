@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use Dwteam\XMis\Packages\OpenApi\Infrastructure\SchemaSetRequired;
 use L5Swagger\Generator;
 
 return [
@@ -45,7 +44,6 @@ return [
                  */
                 'annotations' => [
                     base_path('src'),
-                    base_path('vendor/dwteam/xmis-common-laravel-packages/src')
                 ],
             ],
         ],
@@ -60,7 +58,7 @@ return [
             /*
              * Route for Oauth2 authentication callback.
              */
-            'oauth2_callback' => '',
+            'oauth2_callback' => 'service/b/api/oauth2-callback',
 
             /*
              * Middleware allows to prevent unexpected access to API documentation
@@ -148,7 +146,6 @@ return [
              * @see \OpenApi\scan
              */
             'processors' => [
-                SchemaSetRequired::class
             ],
 
             /**
