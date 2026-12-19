@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Core\Presentation\Http\Middleware\RandomDelay;
+
 return [
     /*
      *  Automatic registration of routes will only happen if this setting is `true`
@@ -25,7 +27,7 @@ return [
     /*
      * This middleware will be applied to all routes.
      */
-    'middleware' => [],
+    'middleware' => [RandomDelay::class],
 
     /*
      * When enabled, implicitly scoped bindings will be enabled by default.
