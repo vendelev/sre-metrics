@@ -97,8 +97,15 @@ final readonly class SiteController
                 <meta charset="utf-8">
             </head>
             <body>
-                OK
-                <a href="/logout">Выйти</a>
+                Авторизация успешна<br><br>
+                <a href="/logout">Выйти</a><br><br>
+                <a href="/patient/enter">Пациент вошел</a><br><br>
+                <a href="/patient/exit">Пациент вышел</a><br><br>
+                <a href="/patient/sms">Отправить пациенту sms</a><br><br>
+                <a href="/patient/email">Отправить пациенту email</a><br><br>
+                <a href="/statcard/protocol">Создать протокол</a><br><br>
+                <a href="/cash/send">Отправить на печать чек</a><br><br>
+                <a href="/cash/print">Напечатать чек</a><br><br>
             </body>
             </html>
             HTML;
