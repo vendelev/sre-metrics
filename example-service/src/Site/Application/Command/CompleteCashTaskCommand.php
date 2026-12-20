@@ -37,7 +37,7 @@ final readonly class CompleteCashTaskCommand
         $this->database->connection()->table('cash_control_machine_task')
             ->where('ccm_task_id', $id)
             ->update([
-                'ccm_task_status' => CashTask::STATUS_COMPLETED,
+                'ccm_task_status' => CashTask::STATUS_CLOSED,
                 'ccm_result_code' => CashTask::RESULT_SUCCESS,
                 'completed' => $now->format('Y-m-d H:i:sP'),
             ]);

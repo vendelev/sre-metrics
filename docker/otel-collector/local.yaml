@@ -1,4 +1,21 @@
 processors:
+  filter/exclude_billing:
+    error_mode: propagate
+    metric_conditions:
+      - >-
+        metric.name == "cash.receipt.print.task.created.per.minute" or
+        metric.name == "cash.receipt.print.task.succeeded.per.minute" or
+        metric.name == "cash.receipt.print.task.failed.per.minute" or
+        metric.name == "cash.receipt.print.task.duration.per.minute"
+  filter/only_billing:
+    error_mode: propagate
+    metric_conditions:
+      - >-
+        metric.name != "cash.receipt.print.task.created.per.minute" and
+        metric.name != "cash.receipt.print.task.succeeded.per.minute" and
+        metric.name != "cash.receipt.print.task.failed.per.minute" and
+        metric.name != "cash.receipt.print.task.duration.per.minute"
+
   filter/tempo_healthcheck:
     error_mode: ignore
     trace_conditions:
@@ -9,6 +26,13 @@ processors:
       - 'resource.attributes["process.executable.name"] == "traefik" and span.kind == SPAN_KIND_CLIENT and span.attributes["server.address"] == "/var/run/docker.sock"'
 
 exporters:
+  prometheus_remote_write/billing:
+    endpoint: http://prometheus:9090/api/v1/write
+    remote_write_queue:
+      enabled: false
+    target_info:
+      enabled: false
+
   otlp/tempo:
     endpoint: tempo:4317
     tls:
@@ -25,6 +49,14 @@ exporters:
 
 service:
   pipelines:
+    metrics:
+      processors: [memory_limiter, filter/exclude_billing, resource/common, transform/login_labels, batch]
+    # Передаём точки с исходным временем минуты без повторного сбора через scrape.
+    metrics/billing:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/only_billing, resource/common]
+      exporters: [prometheus_remote_write/billing]
+
     traces:
       exporters: [spanmetrics]
     traces/tempo:

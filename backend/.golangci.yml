@@ -137,13 +137,29 @@ linters:
                         - "${base-path}/cmd/**/*.go"
                     deny:
                         - pkg: "github.com/vendelev/sre-metrics/"
-                          desc: "bootstrap приложения соединяет user-login и общие пакеты pkg через публичные API."
+                          desc: "bootstrap приложения соединяет модули и общие пакеты pkg через публичные API."
                     allow:
                         - "$gostd"
                         - "github.com/vendelev/sre-metrics/cmd/user-login-httpserver$"
                         - "github.com/vendelev/sre-metrics/cmd/user-login-httpserver/"
                         - "github.com/vendelev/sre-metrics/user-login/bootstrap$"
                         - "github.com/vendelev/sre-metrics/user-login/config$"
+                        - "github.com/vendelev/sre-metrics/cmd/billing$"
+                        - "github.com/vendelev/sre-metrics/cmd/billing/"
+                        - "github.com/vendelev/sre-metrics/billing/bootstrap$"
+                        - "github.com/vendelev/sre-metrics/billing/config$"
+                        - "github.com/vendelev/sre-metrics/pkg/"
+                    list-mode: lax
+                billing-isolation:
+                    files:
+                        - "${base-path}/billing/*.go"
+                        - "${base-path}/billing/**/*.go"
+                    deny:
+                        - pkg: "github.com/vendelev/sre-metrics/"
+                          desc: "billing использует только собственные пакеты и общие технические компоненты."
+                    allow:
+                        - "$gostd"
+                        - "github.com/vendelev/sre-metrics/billing/"
                         - "github.com/vendelev/sre-metrics/pkg/"
                     list-mode: lax
                 user-login-bootstrap-isolation:

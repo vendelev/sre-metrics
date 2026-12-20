@@ -29,6 +29,9 @@ test:
 build-user-login:
 	go -C backend build -o ../bin/user-login-server ./cmd/user-login-httpserver
 
+build-billing:
+	go -C backend build -o ../bin/billing ./cmd/billing
+
 alerting-check:
 	python3 tests/alerting/check_config.py docker compose
 	docker compose run --rm --no-deps --entrypoint /bin/promtool prometheus check config /etc/prometheus/prometheus.yml

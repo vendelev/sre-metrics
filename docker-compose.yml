@@ -13,6 +13,7 @@ services:
         build:
             context: .
             dockerfile: docker/metrics/Dockerfile
+            target: user-login
         container_name: user-login-metrics
         restart: unless-stopped
         env_file:
@@ -35,6 +36,36 @@ services:
                 max-size: 5m
         volumes:
             - user-login-metrics:/mnt/metrics
+
+    billing-metrics:
+        build:
+            context: .
+            dockerfile: docker/metrics/Dockerfile
+            target: billing
+        restart: unless-stopped
+        env_file:
+            - .env
+        environment:
+            OTEL_SERVICE_NAME: ${BILLING_OTEL_SERVICE_NAME:-billing-metrics}
+            OTEL_RESOURCE_ATTRIBUTES: ${BILLING_OTEL_RESOURCE_ATTRIBUTES:-service.namespace=sptr,service.instance.id=billing-local-1,host.name=node-1,deployment.environment.name=development}
+        stop_grace_period: 15s
+        depends_on:
+            postgres:
+                condition: service_started
+            otel-collector:
+                condition: service_started
+        mem_limit: 64m
+        cpus: 0.25
+        read_only: true
+        cap_drop: [ALL]
+        security_opt: [no-new-privileges:true]
+        labels:
+            - "traefik.enable=false"
+        logging:
+            driver: json-file
+            options:
+                max-file: "2"
+                max-size: 5m
 
     # Используется для тестовой публикации файлов
     user-login-inbox-writer:

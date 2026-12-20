@@ -71,7 +71,7 @@ final class KktCashControllerTest extends AppTestCase
         $rows = $connection->table('cash_control_machine_task')->orderBy('ccm_task_id')->get();
         self::assertCount(5, $rows);
         self::assertSame('0', $rows[0]->ccm_task_status);
-        self::assertSame('1', $rows[1]->ccm_task_status);
+        self::assertSame('2', $rows[1]->ccm_task_status);
         self::assertSame(0, $rows[1]->ccm_result_code);
         self::assertNotNull($rows[1]->completed);
         $completed = new DateTimeImmutable($rows[1]->completed);
@@ -102,7 +102,7 @@ final class KktCashControllerTest extends AppTestCase
         $row = $connection->table('cash_control_machine_task')->first();
         self::assertNotNull($row);
         self::assertSame('PRINT_CHECK', $row->ccm_task_type);
-        self::assertSame('1', $row->ccm_task_status);
+        self::assertSame('2', $row->ccm_task_status);
         self::assertSame(0, $row->ccm_result_code);
         self::assertNotNull($row->completed);
     }

@@ -1,0 +1,45 @@
+{
+  "id": null,
+  "uid": "billing",
+  "title": "Биллинг: печать чеков",
+  "description": "Количество задач печати и среднее время успешного выполнения за каждую завершённую минуту.",
+  "tags": ["billing"],
+  "timezone": "browser",
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "version": 6,
+  "refresh": "30s",
+  "time": {"from": "now-6h", "to": "now"},
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Печать чеков ККТ по минутам",
+      "description": "Создание и печать учитываются по отдельным отметкам времени. Пропуск означает отсутствие данных.",
+      "maxDataPoints": 10800,
+      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 10},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "last_over_time(cash_receipt_print_task_created_per_minute[1m])", "interval": "1m", "legendFormat": "Создано", "range": true},
+        {"refId": "B", "expr": "last_over_time(cash_receipt_print_task_succeeded_per_minute[1m])", "interval": "1m", "legendFormat": "Напечатано", "range": true},
+        {"refId": "C", "expr": "last_over_time(cash_receipt_print_task_failed_per_minute[1m])", "interval": "1m", "legendFormat": "Ошибка", "range": true}
+      ],
+      "fieldConfig": {"defaults": {"unit": "none", "min": 0, "decimals": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": false}}, "overrides": []},
+      "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}}
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Среднее время выполнения задачи печати",
+      "description": "От создания до успешного завершения; группировка по минуте завершения. Без успешных задач значение отсутствует.",
+      "maxDataPoints": 10800,
+      "gridPos": {"x": 0, "y": 10, "w": 24, "h": 10},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "last_over_time(cash_receipt_print_task_duration_per_minute_seconds[1m]) / (last_over_time(cash_receipt_print_task_succeeded_per_minute[1m]) > 0)", "interval": "1m", "legendFormat": "Среднее время", "range": true}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": false}}, "overrides": []},
+      "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}}
+    }
+  ]
+}

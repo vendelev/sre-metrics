@@ -33,12 +33,13 @@ export PATH="$(go env GOPATH)/bin:$PATH"
 
 ```bash
 make build-user-login  # bin/user-login-server
+make build-billing     # bin/billing
 make test              # тесты поведения с покрытием и race detector
 make lint              # включая архитектурные импорты
 make lint-fix          # golines/goimports, затем автоисправления golangci-lint
 ```
 
-`make build-user-login`, `make test` и `make lint` не исправляют исходники;
+`make build-user-login`, `make build-billing`, `make test` и `make lint` не исправляют исходники;
 `make lint-fix` изменяет Go-файлы во всём `backend/`, включая форматирование,
 импорты и доступные линтеру автоисправления. Перед проверками запускайте `make lint-fix`.
 
@@ -50,6 +51,16 @@ docker build -f docker/metrics/Dockerfile -t metrics-user-login:local .
 ```
 
 Состояние и поведение запуска описаны в [README модуля](../backend/user-login/README.md).
+Сборщик задач печати описан в [README billing](../backend/billing/README.md).
+Его интеграционные тесты требуют отдельную тестовую PostgreSQL с применённой
+[`docker/postgres/migration.sql`](../docker/postgres/migration.sql):
+
+```bash
+BILLING_TEST_DATABASE_URL='адрес отдельной тестовой БД' go -C backend test -race -tags=integration ./billing/...
+```
+
+Тесты создают временные таблицы в собственных соединениях и не предназначены
+для production. Без переменной тесты БД пропускаются.
 Успешная сборка не означает запуск сервера или работу экспорта.
 HTTP-контракт проверяется через `httptest`; обычный набор тестов также проверяет lifecycle
 на `127.0.0.1:0` без внешних зависимостей. OTLP/HTTP-тесты используют локальный `httptest`,
