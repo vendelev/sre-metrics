@@ -1,88 +1,110 @@
 {
-  "id": null,
-  "uid": "application-traces",
-  "title": "HTTP-запросы приложений",
-  "description": "Входящие HTTP-спаны выбранного сервиса: сервис, метод и URL самого спана, а не корня трейса. Ссылка открывает полный трейс в Explore с выделенным спаном.",
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {"name": "application-traces"},
+  "spec": {
+  "title": "HTTP-запросы приложений — выборка трейсов",
+  "description": "Серверные HTTP-спаны выбранных сервисов за заданный период. Выборка ограничена 50 трейсами",
   "tags": ["traces", "http"],
-  "schemaVersion": 39,
-  "version": 1,
-  "timezone": "browser",
-  "refresh": "",
-  "time": {"from": "now-15m", "to": "now"},
-  "templating": {
-    "list": [
-      {
+  "annotations": [],
+  "cursorSync": "Off",
+  "links": [],
+  "preload": false,
+  "timeSettings": {
+    "timezone": "browser",
+    "from": "now-15m",
+    "to": "now",
+    "autoRefresh": "",
+    "autoRefreshIntervals": ["5s", "10s", "30s", "1m", "5m", "15m", "30m", "1h", "2h", "1d"],
+    "hideTimepicker": false,
+    "fiscalYearStartMonth": 0
+  },
+  "variables": [
+      {"kind": "QueryVariable", "spec": {
         "name": "service",
         "label": "Сервис",
-        "type": "query",
-        "datasource": {"type": "tempo", "uid": "tempo"},
-        "query": {"type": 1, "label": "service.name", "refId": "service"},
-        "refresh": 2,
-        "sort": 1,
-        "multi": false,
-        "includeAll": false,
+        "current": {"text": "", "value": ""},
+        "query": {"kind": "DataQuery", "group": "tempo", "version": "v0", "datasource": {"name": "tempo"}, "spec": {"type": 1, "label": "service.name", "refId": "service"}},
+        "refresh": "onTimeRangeChanged",
+        "sort": "alphabeticalAsc",
+        "hide": "dontHide",
+        "skipUrlSync": false,
+        "regex": "",
+        "allowCustomValue": false,
+        "multi": true,
+        "includeAll": true,
         "options": []
-      }
-    ]
+      }}
+  ],
+  "layout": {
+    "kind": "AutoGridLayout",
+    "spec": {
+      "columnWidthMode": "standard",
+      "rowHeightMode": "standard",
+      "maxColumnCount": 1,
+      "fillScreen": true,
+      "items": [{"kind": "AutoGridLayoutItem", "spec": {"element": {"kind": "ElementReference", "name": "panel-1"}}}]
+    }
   },
-  "panels": [
-    {
+  "elements": {
+    "panel-1": {
+      "kind": "Panel",
+      "spec": {
       "id": 1,
-      "type": "text",
-      "title": "Как читать таблицу",
-      "gridPos": {"x": 0, "y": 0, "w": 24, "h": 4},
-      "options": {
-        "mode": "markdown",
-        "content": "Выберите сервис и диапазон времени. Каждая строка — входящий HTTP-спан (`kind = server`), включая healthcheck; сервис, операция и длительность относятся к этому спану, а не к корню трейса. **Открыть** показывает полное дерево с выделенным спаном.\n\nURL выбирается из `url.path`, затем `url.full`, `http.url` или `http.target`; метод — из `http.request.method` или `http.method`. Если URL не передан, смотрите столбец **Операция**. Выборка ограничена **50 трейсами и 100 спанами на spanset**: это не полный журнал запросов и не гарантия последних 50 трейсов. Автообновление отключено для снижения нагрузки на Tempo."
-      }
-    },
-    {
-      "id": 2,
-      "type": "table",
       "title": "Входящие HTTP-запросы: $service",
       "description": "Только серверные спаны с HTTP-методом. Корневые Trace Service и Trace Name исключены. Время и длительность относятся к найденному спану. URL и метод поддерживают новые и старые HTTP-атрибуты; отсутствие URL не исключает спан из выборки.",
-      "gridPos": {"x": 0, "y": 4, "w": 24, "h": 20},
-      "datasource": {"type": "tempo", "uid": "tempo"},
-      "targets": [
-        {
-          "refId": "A",
+      "links": [],
+      "data": {"kind": "QueryGroup", "spec": {
+      "queries": [
+        {"kind": "PanelQuery", "spec": {"refId": "A", "hidden": false, "query": {
+          "kind": "DataQuery", "group": "tempo", "version": "v0", "datasource": {"name": "tempo"}, "spec": {
           "queryType": "traceql",
-          "query": "{ resource.service.name = ${service:doublequote} && kind = server && (span.http.request.method != nil || span.http.method != nil) } | select(name, resource.service.name, span.http.method, span.http.request.method, span.http.target, span.http.url, span.url.full, span.url.path)",
+          "query": "{ resource.service.name =~ `${service:regex}` && kind = server && (span.http.request.method != nil || span.http.method != nil) } | select(name, resource.service.name, span.http.method, span.http.request.method, span.http.status_code, span.http.response.status_code, span.http.target, span.http.url, span.url.full, span.url.path)",
           "tableType": "spans",
           "limit": 50,
           "spss": 100,
           "filters": [],
           "overrideStreamingEnabled": false
-        }
+        }}}}
       ],
+      "queryOptions": {},
       "transformations": [
         {
-          "id": "extractFields",
-          "options": {"source": "http.method", "format": "regexp", "regExp": "/^(?!nil$)(?<httpMethodLegacy>.+)$/", "replace": false}
+          "kind": "Transformation", "group": "convertFieldType",
+          "spec": {"options": {
+            "conversions": [
+              {"targetField": "http.status_code", "destinationType": "number"},
+              {"targetField": "http.response.status_code", "destinationType": "number"}
+            ]
+          }}
         },
         {
-          "id": "extractFields",
-          "options": {"source": "http.request.method", "format": "regexp", "regExp": "/^(?!nil$)(?<httpMethodModern>.+)$/", "replace": false}
+          "kind": "Transformation", "group": "extractFields",
+          "spec": {"options": {"source": "http.method", "format": "regexp", "regExp": "/^(?!nil$)(?<httpMethodLegacy>.+)$/", "replace": false}}
         },
         {
-          "id": "extractFields",
-          "options": {"source": "http.target", "format": "regexp", "regExp": "/^(?!nil$)(?<httpTarget>.+)$/", "replace": false}
+          "kind": "Transformation", "group": "extractFields",
+          "spec": {"options": {"source": "http.request.method", "format": "regexp", "regExp": "/^(?!nil$)(?<httpMethodModern>.+)$/", "replace": false}}
         },
         {
-          "id": "extractFields",
-          "options": {"source": "http.url", "format": "regexp", "regExp": "/^(?!nil$)(?<httpUrl>.+)$/", "replace": false}
+          "kind": "Transformation", "group": "extractFields",
+          "spec": {"options": {"source": "http.target", "format": "regexp", "regExp": "/^(?!nil$)(?<httpTarget>.+)$/", "replace": false}}
         },
         {
-          "id": "extractFields",
-          "options": {"source": "url.full", "format": "regexp", "regExp": "/^(?!nil$)(?<urlFull>.+)$/", "replace": false}
+          "kind": "Transformation", "group": "extractFields",
+          "spec": {"options": {"source": "http.url", "format": "regexp", "regExp": "/^(?!nil$)(?<httpUrl>.+)$/", "replace": false}}
         },
         {
-          "id": "extractFields",
-          "options": {"source": "url.path", "format": "regexp", "regExp": "/^(?!nil$)(?<urlPath>.+)$/", "replace": false}
+          "kind": "Transformation", "group": "extractFields",
+          "spec": {"options": {"source": "url.full", "format": "regexp", "regExp": "/^(?!nil$)(?<urlFull>.+)$/", "replace": false}}
         },
         {
-          "id": "organize",
-          "options": {
+          "kind": "Transformation", "group": "extractFields",
+          "spec": {"options": {"source": "url.path", "format": "regexp", "regExp": "/^(?!nil$)(?<urlPath>.+)$/", "replace": false}}
+        },
+        {
+          "kind": "Transformation", "group": "organize",
+          "spec": {"options": {
             "excludeByName": {"traceService": true, "traceName": true},
             "indexByName": {
               "httpMethodLegacy": 0,
@@ -90,63 +112,88 @@
               "httpTarget": 2,
               "httpUrl": 3,
               "urlFull": 4,
-              "urlPath": 5
+              "urlPath": 5,
+              "http.status_code": 6,
+              "http.response.status_code": 7
             },
             "renameByName": {}
-          }
+          }}
         },
         {
-          "id": "calculateField",
-          "options": {
+          "kind": "Transformation", "group": "calculateField",
+          "spec": {"options": {
             "mode": "reduceRow",
             "reduce": {"reducer": "lastNotNull", "include": ["httpMethodLegacy", "httpMethodModern"]},
             "alias": "HTTP-метод",
             "replaceFields": false,
             "timeSeries": false
-          }
+          }}
         },
         {
-          "id": "calculateField",
-          "options": {
+          "kind": "Transformation", "group": "calculateField",
+          "spec": {"options": {
             "mode": "reduceRow",
             "reduce": {"reducer": "lastNotNull", "include": ["httpTarget", "httpUrl", "urlFull", "urlPath"]},
             "alias": "URL",
             "replaceFields": false,
             "timeSeries": false
-          }
+          }}
         },
         {
-          "id": "convertFieldType",
-          "options": {
+          "kind": "Transformation", "group": "calculateField",
+          "spec": {"options": {
+            "mode": "reduceRow",
+            "reduce": {"reducer": "lastNotNull", "include": ["http.status_code", "http.response.status_code"]},
+            "alias": "HTTP-статус",
+            "replaceFields": false,
+            "timeSeries": false
+          }}
+        },
+        {
+          "kind": "Transformation", "group": "convertFieldType",
+          "spec": {"options": {
             "conversions": [
               {"targetField": "HTTP-метод", "destinationType": "string"},
               {"targetField": "URL", "destinationType": "string"}
             ]
-          }
+          }}
         },
         {
-          "id": "organize",
-          "options": {
+          "kind": "Transformation", "group": "calculateField",
+          "spec": {"options": {
+            "mode": "index",
+            "alias": "Логи",
+            "replaceFields": false,
+            "timeSeries": false
+          }}
+        },
+        {
+          "kind": "Transformation", "group": "organize",
+          "spec": {"options": {
             "excludeByName": {},
             "includeByName": {
               "time": true,
               "service.name": true,
               "HTTP-метод": true,
+              "HTTP-статус": true,
               "URL": true,
               "name": true,
               "duration": true,
               "spanID": true,
+              "Логи": true,
               "traceIdHidden": true
             },
             "indexByName": {
               "Start time": 0,
               "service.name": 1,
-              "HTTP-метод": 2,
-              "URL": 3,
-              "Name": 4,
-              "Duration": 5,
-              "Span ID": 6,
-              "traceIdHidden": 7
+              "HTTP-статус": 2,
+              "HTTP-метод": 3,
+              "URL": 4,
+              "Name": 5,
+              "Duration": 6,
+              "Span ID": 7,
+              "Логи": 8,
+              "traceIdHidden": 9
             },
             "renameByName": {
               "Start time": "Время",
@@ -155,9 +202,10 @@
               "Duration": "Длительность",
               "Span ID": "Трейс"
             }
-          }
+          }}
         }
-      ],
+      ]}},
+      "vizConfig": {"kind": "VizConfig", "group": "table", "version": "13.2.4", "spec": {
       "fieldConfig": {
         "defaults": {"noValue": "—", "custom": {"align": "auto", "filterable": true}},
         "overrides": [
@@ -174,6 +222,13 @@
             "properties": [{"id": "unit", "value": "string"}, {"id": "custom.width", "value": 110}]
           },
           {
+            "matcher": {"id": "byName", "options": "HTTP-статус"},
+            "properties": [
+              {"id": "custom.width", "value": 120},
+              {"id": "decimals", "value": 0}
+            ]
+          },
+          {
             "matcher": {"id": "byName", "options": "URL"},
             "properties": [
               {"id": "unit", "value": "string"},
@@ -188,6 +243,18 @@
           {
             "matcher": {"id": "byName", "options": "traceIdHidden"},
             "properties": [{"id": "custom.hidden", "value": true}]
+          },
+          {
+            "matcher": {"id": "byName", "options": "Логи"},
+            "properties": [
+              {"id": "custom.width", "value": 110},
+              {"id": "mappings", "value": [{"type": "range", "options": {"from": 0, "to": null, "result": {"text": "Открыть"}}}]},
+              {"id": "links", "value": [{
+                "title": "Логи этого трейса",
+                "targetBlank": true,
+                "url": "/explore?schemaVersion=1&panes=%7B%22logs%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bstand%3D%5C%22local%5C%22%7D%20%7C%20json%20%7C%20trace_id%3D%5C%22${__data.fields[traceIdHidden]}%5C%22%22%2C%22queryType%22%3A%22range%22%2C%22datasource%22%3A%7B%22type%22%3A%22loki%22%2C%22uid%22%3A%22loki%22%7D%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from}%22%2C%22to%22%3A%22${__to}%22%7D%7D%7D"
+              }]}
+            ]
           },
           {
             "matcher": {"id": "byName", "options": "spanID"},
@@ -208,7 +275,9 @@
         "cellHeight": "sm",
         "sortBy": [{"displayName": "Время", "desc": true}],
         "footer": {"show": false}
-      }
+      }}}
     }
-  ]
+  }
+  }
+  }
 }
