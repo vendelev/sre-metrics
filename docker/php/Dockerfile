@@ -21,7 +21,7 @@ RUN <<EOF bash
   locale-gen ru_RU.UTF-8
   locale-gen en_US.UTF-8
   dpkg-reconfigure --frontend=noninteractive locales
-  install-php-extensions sockets zip intl pcntl curl opcache opentelemetry @composer
+  install-php-extensions sockets zip intl pcntl curl opcache opentelemetry @composer pgsql pdo_pgsql
   {
     echo "file_uploads=On"
     echo "zend.exception_ignore_args=Off"

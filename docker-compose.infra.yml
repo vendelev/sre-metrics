@@ -1,0 +1,112 @@
+services:
+    traefik:
+        image: ${TRAEFIK_IMAGE:-traefik:v3.7.9}
+        container_name: ${COMPOSE_PROJECT_NAME}-traefik
+        hostname: ${COMPOSE_PROJECT_NAME}-traefik
+        restart: unless-stopped
+        command:
+            - --entrypoints.web.address=:80
+            - --entrypoints.metrics.address=:9090
+            - --providers.docker=true
+            - --providers.docker.exposedbydefault=false
+            - --providers.docker.network=default
+            - --api.dashboard=true
+            - --api.insecure=true
+            - --metrics.prometheus=true
+            - --metrics.prometheus.entrypoint=metrics
+            - --log.level=INFO
+            - --accesslog=true
+            - --accesslog.fields.headers.defaultmode=drop
+            - --accesslog.fields.headers.names.traceparent=keep
+            - --tracing=true
+            - --tracing.addinternals=true
+            - --tracing.serviceName=${COMPOSE_PROJECT_NAME}-traefik
+            - --tracing.sampleRate=1.0
+            - --tracing.otlp.grpc=true
+            - --tracing.otlp.grpc.endpoint=${COMPOSE_PROJECT_NAME}-otel-collector:4317
+            - --tracing.otlp.grpc.insecure=true
+        ports:
+            - "80:80"
+            - "127.0.0.1:8080:8080"
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock:ro
+        labels:
+            - "traefik.enable=false"
+        logging:
+            options:
+                max-file: "2"
+                max-size: 5m
+
+    postgres:
+        build: docker/postgres
+        restart: always
+        container_name: ${COMPOSE_PROJECT_NAME}-postgres
+        # Даём БД завершить запись на диск до принудительной остановки контейнера.
+        stop_grace_period: 2m
+        # Экономим память локальной БД; запас блокировок оставляем для миграций.
+        command:
+            - postgres
+            - -c
+            - max_locks_per_transaction=1024
+            - -c
+            - shared_buffers=64MB
+            - -c
+            - max_connections=50
+            - -c
+            - maintenance_work_mem=32MB
+            - -c
+            - autovacuum_work_mem=16MB
+            - -c
+            - max_parallel_workers_per_gather=0
+            - -c
+            - max_parallel_maintenance_workers=1
+            - -c
+            - max_parallel_workers=2
+        environment:
+            - POSTGRES_USER=postgres
+            - POSTGRES_PASSWORD=postgres
+            - POSTGRES_DB=${COMPOSE_PROJECT_NAME}_db
+            - POSTGRES_HOST_AUTH_METHOD=trust
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+            - ./docker/postgres/entrypoint.sh:/entrypoint.sh:ro
+            - ./docker/postgres/migration.sql:/migration.sql:ro
+        entrypoint: ["/bin/bash", "/entrypoint.sh"]
+        healthcheck:
+            test:
+                - CMD-SHELL
+                - pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+            interval: 5s
+            timeout: 5s
+            retries: 12
+            start_period: 10s
+        sysctls:
+            - net.ipv4.ip_local_port_range=1024 64999
+
+    otel-collector:
+        image: otel/opentelemetry-collector-contrib:0.165.0
+        container_name: ${COMPOSE_PROJECT_NAME}-otel-collector
+        restart: unless-stopped
+        labels:
+            - "traefik.enable=false"
+        command:
+            - --config=/etc/otelcol-contrib/config.yaml
+            - --config=/etc/otelcol-contrib/local.yaml
+        healthcheck:
+            # Проверяет конфигурацию, а не готовность приёмника OTLP.
+            test:
+                - CMD
+                - /otelcol-contrib
+                - validate
+                - --config=/etc/otelcol-contrib/config.yaml
+                - --config=/etc/otelcol-contrib/local.yaml
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 10s
+        volumes:
+            - ./docker/otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro
+            - ./docker/otel-collector/local.yaml:/etc/otelcol-contrib/local.yaml:ro
+
+volumes:
+    postgres_data:

@@ -11,7 +11,7 @@ discovery.relabel "caddy_containers" {
 	rule {
 		action        = "keep"
 		source_labels = ["__meta_docker_container_label_metrics_scrape", "__meta_docker_network_name"]
-		regex         = "caddy;" + sys.env("SCRAPE_NETWORK")
+		regex         = "caddy"
 	}
 
 	rule {

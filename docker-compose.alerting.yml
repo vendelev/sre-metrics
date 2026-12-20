@@ -85,7 +85,6 @@ services:
             - /tmp:size=16m,mode=1777
         labels:
             - "traefik.enable=true"
-            - "traefik.docker.network=sptr_all"
             - "traefik.http.routers.metrics-ntfy.rule=Host(`${NTFY_DOMAIN:-ntfy.test}`)"
             - "traefik.http.routers.metrics-ntfy.entrypoints=${ALERTING_TRAEFIK_ENTRYPOINT:-web}"
             - "traefik.http.routers.metrics-ntfy.tls=${ALERTING_TRAEFIK_TLS:-false}"
@@ -99,9 +98,6 @@ services:
         volumes:
             - ./docker/ntfy:/etc/ntfy:ro
             - ntfy-data:/var/lib/ntfy
-        networks:
-            - default
-            - all
         logging:
             driver: json-file
             options:

@@ -29,9 +29,6 @@ x-service-base: &service-base
         options:
             max-file: "2"
             max-size: 5m
-    networks:
-        - default
-        - all
 
 services:
     site:
@@ -44,7 +41,6 @@ services:
         labels:
             - "metrics.scrape=caddy"
             - "traefik.enable=true"
-            - "traefik.docker.network=sptr_all"
             - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-site.rule=Host(`${EXAMPLE_SERVICE_DOMAIN:-example-service.test}`)"
             - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-site.entrypoints=web"
             - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-site.priority=10"
@@ -59,13 +55,8 @@ services:
         labels:
             - "metrics.scrape=caddy"
             - "traefik.enable=true"
-            - "traefik.docker.network=sptr_all"
             - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.rule=Host(`${EXAMPLE_SERVICE_DOMAIN:-example-service.test}`) && PathPrefix(`/oauth2/`)"
             - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.entrypoints=web"
             - "traefik.http.routers.${COMPOSE_PROJECT_NAME}-auth.priority=100"
             - "traefik.http.services.${COMPOSE_PROJECT_NAME}-auth.loadbalancer.server.port=80"
 
-networks:
-    all:
-        name: sptr_all
-        external: true

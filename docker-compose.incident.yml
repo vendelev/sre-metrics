@@ -147,14 +147,10 @@ services:
         security_opt: [no-new-privileges:true]
         labels:
             - "traefik.enable=true"
-            - "traefik.docker.network=sptr_all"
             - "traefik.http.routers.metrics-keep.rule=Host(`${KEEP_DOMAIN:-keep.test}`)"
             - "traefik.http.routers.metrics-keep.entrypoints=${ALERTING_TRAEFIK_ENTRYPOINT:-web}"
             - "traefik.http.routers.metrics-keep.tls=${ALERTING_TRAEFIK_TLS:-false}"
             - "traefik.http.services.metrics-keep.loadbalancer.server.port=3000"
-        networks:
-            - default
-            - all
         logging:
             options:
                 max-file: "2"
@@ -174,14 +170,10 @@ services:
         security_opt: [no-new-privileges:true]
         labels:
             - "traefik.enable=true"
-            - "traefik.docker.network=sptr_all"
             - "traefik.http.routers.metrics-keep-ws.rule=Host(`${KEEP_WEBSOCKET_DOMAIN:-keep-ws.test}`)"
             - "traefik.http.routers.metrics-keep-ws.entrypoints=${ALERTING_TRAEFIK_ENTRYPOINT:-web}"
             - "traefik.http.routers.metrics-keep-ws.tls=${ALERTING_TRAEFIK_TLS:-false}"
             - "traefik.http.services.metrics-keep-ws.loadbalancer.server.port=6001"
-        networks:
-            - default
-            - all
         logging:
             options:
                 max-file: "2"
