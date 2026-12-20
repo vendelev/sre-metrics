@@ -14,14 +14,14 @@ import (
 )
 
 var (
-	correlationId = uuid.MustParse("019aabcd-0000-7000-8000-000000000100")
-	eventID    = uuid.MustParse("019aabcd-0000-7000-8000-000000000001")
-	wireTime   = "2026-11-02T12:00:00.000Z"
+	correlationID = uuid.MustParse("019aabcd-0000-7000-8000-000000000100")
+	eventID       = uuid.MustParse("019aabcd-0000-7000-8000-000000000001")
+	wireTime      = "2026-11-02T12:00:00.000Z"
 )
 
 func eventBody(id uuid.UUID, kind, source, at, mode string) string {
 	body := fmt.Sprintf(`{"event_id":%q,"correlation_id":%q,"occurred_at":%q,"source":%q,"type":%q`,
-		id.String(), correlationId, at, source, kind)
+		id.String(), correlationID, at, source, kind)
 	if mode != "" {
 		body += fmt.Sprintf(`,"mode":%q`, mode)
 	}

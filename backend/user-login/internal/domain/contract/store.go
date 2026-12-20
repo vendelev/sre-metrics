@@ -30,7 +30,7 @@ type Store interface {
 	Scenarios() iter.Seq[*dScenario.Scenario]
 
 	// CheckCapacity проверяет место для нового ID и, при необходимости, нового сценария.
-	CheckCapacity(correlationId uuid.UUID) error
+	CheckCapacity(correlationID uuid.UUID) error
 
 	// Commit сохраняет ссылку на сущность с отметками TakeMeasurements,
 	// необязательное новое событие и синхронно регистрирует новые измерения.
@@ -39,7 +39,7 @@ type Store interface {
 	// Новое событие копируется, включая необязательный вариант входа.
 	// Сбор SDK не является транзакционным снимком нескольких инструментов.
 	// event == nil допустим только для самостоятельного изменения существующей записи.
-	// scenario должен быть ненулевым; у нового события CorrelationId должен совпадать
+	// scenario должен быть ненулевым; у нового события CorrelationID должен совпадать
 	// с ID сценария, а EventID должен отсутствовать в хранилище.
 	// Переданные измерения должны быть результатом TakeMeasurements переданного scenario.
 	// ID должны быть нормализованы application; перед приёмом нового ID вызывающий

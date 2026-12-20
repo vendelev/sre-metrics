@@ -106,11 +106,11 @@ func TestProcessNegativeDurationDiagnostics(t *testing.T) {
 			if order == "успех первым" {
 				first, second = finished, started
 			}
-			if got := process(t, f, first, nil); got.NegativeDurationCorrelationId != uuid.Nil {
+			if got := process(t, f, first, nil); got.NegativeDurationCorrelationID != uuid.Nil {
 				t.Fatal("недостаток фактов не является отрицательной длительностью")
 			}
 			got := process(t, f, second, nil)
-			if got.NegativeDurationCorrelationId != testID(100) {
+			if got.NegativeDurationCorrelationID != testID(100) {
 				t.Fatalf("отсутствует безопасная диагностика: %+v", got)
 			}
 			// Диагностика возвращена после обработки, накопление доступно независимо.
@@ -118,7 +118,7 @@ func TestProcessNegativeDurationDiagnostics(t *testing.T) {
 				t.Fatal("диагностика изменила успех")
 			}
 			process(t, f, event(3, 100, event2.LoginModeDetermined, f.base), nil)
-			if result := process(t, f, second, nil); result.NegativeDurationCorrelationId != uuid.Nil {
+			if result := process(t, f, second, nil); result.NegativeDurationCorrelationID != uuid.Nil {
 				t.Fatal("повтор повторил диагностику")
 			}
 			if result := process(
@@ -126,7 +126,7 @@ func TestProcessNegativeDurationDiagnostics(t *testing.T) {
 				f,
 				event(4, 100, event2.LoginSucceeded, f.base),
 				nil,
-			); result.NegativeDurationCorrelationId != uuid.Nil {
+			); result.NegativeDurationCorrelationID != uuid.Nil {
 				t.Fatal("смысловое подтверждение повторило диагностику")
 			}
 			if snapshot(t, f).Durations[event2.LoginModeCredentials].Count != 0 {

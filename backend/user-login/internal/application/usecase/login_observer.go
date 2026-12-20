@@ -49,10 +49,10 @@ func (o *LoginObserver) Maintain() error {
 }
 
 // ProcessResult содержит только независимые данные безопасной диагностики.
-// При непустом NegativeDurationCorrelationId вызывающий код должен записать диагностический
+// При непустом NegativeDurationCorrelationID вызывающий код должен записать диагностический
 // лог с этим ID без полного события после завершения Process.
 type ProcessResult struct {
-	NegativeDurationCorrelationId uuid.UUID
+	NegativeDurationCorrelationID uuid.UUID
 }
 
 func internalError(operation string, err error) error {
@@ -82,7 +82,7 @@ func operationError(operation string, err error) error {
 }
 
 func equalEvents(a *dEvent.Request, b *dEvent.Request) bool {
-	sameIDs := a.EventID == b.EventID && a.CorrelationId == b.CorrelationId
+	sameIDs := a.EventID == b.EventID && a.CorrelationID == b.CorrelationID
 	sameFact := a.Source == b.Source && a.Type == b.Type && a.OccurredAt.Equal(b.OccurredAt)
 	if !sameIDs || !sameFact {
 		return false
@@ -103,9 +103,9 @@ func processEvent(state dContract.Store, event *dEvent.Request, now time.Time) (
 		}
 		return ProcessResult{}, dError.ErrConflict
 	}
-	loginScenario, exists := state.FindScenario(event.CorrelationId)
+	loginScenario, exists := state.FindScenario(event.CorrelationID)
 	if !exists {
-		loginScenario = dScenario.New(event.CorrelationId)
+		loginScenario = dScenario.New(event.CorrelationID)
 	}
 	checkErr := checkFact(loginScenario, event, now)
 	if errors.Is(checkErr, dError.ErrConflict) {
@@ -119,7 +119,7 @@ func processEvent(state dContract.Store, event *dEvent.Request, now time.Time) (
 	if checkErr != nil {
 		return ProcessResult{}, checkErr
 	}
-	if err := state.CheckCapacity(event.CorrelationId); err != nil {
+	if err := state.CheckCapacity(event.CorrelationID); err != nil {
 		return ProcessResult{}, err
 	}
 	hadNegativeDuration := loginScenario.HasNegativeDuration()
@@ -131,7 +131,7 @@ func processEvent(state dContract.Store, event *dEvent.Request, now time.Time) (
 		return ProcessResult{}, err
 	}
 	if !hadNegativeDuration && loginScenario.HasNegativeDuration() {
-		return ProcessResult{NegativeDurationCorrelationId: loginScenario.ID()}, nil
+		return ProcessResult{NegativeDurationCorrelationID: loginScenario.ID()}, nil
 	}
 	return ProcessResult{}, nil
 }

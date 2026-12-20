@@ -80,11 +80,11 @@ func (s failedStore) RemoveRetained(time.Time) error {
 // ingestEvent воспроизводит событие приёма для проверок очереди модуля.
 func ingestEvent(id int, kind dEvent.Type, at time.Time) *dEvent.Request {
 	return &dEvent.Request{
-		EventID:    uuid.MustParse(fmt.Sprintf("019aabcd-0000-7000-8000-%012x", id)),
-		CorrelationId: uuid.MustParse("019aabcd-0000-7000-9000-000000000100"),
-		OccurredAt: at,
-		Type:       kind,
-		Source:     dEvent.SourceMIS,
+		EventID:       uuid.MustParse(fmt.Sprintf("019aabcd-0000-7000-8000-%012x", id)),
+		CorrelationID: uuid.MustParse("019aabcd-0000-7000-9000-000000000100"),
+		OccurredAt:    at,
+		Type:          kind,
+		Source:        dEvent.SourceMIS,
 	}
 }
 

@@ -16,13 +16,13 @@ import (
 )
 
 var (
-	routeCorrelationId = uuid.MustParse("019aabcd-0000-7000-8000-000000000100")
-	routeEventID    = uuid.MustParse("019aabcd-0000-7000-8000-000000000001")
-	routeWireTime   = "2026-11-02T12:00:00.000Z"
+	routeCorrelationID = uuid.MustParse("019aabcd-0000-7000-8000-000000000100")
+	routeEventID       = uuid.MustParse("019aabcd-0000-7000-8000-000000000001")
+	routeWireTime      = "2026-11-02T12:00:00.000Z"
 )
 
 func routeStartedBody() string {
-	return `{"event_id":"` + routeEventID.String() + `","correlation_id":"` + routeCorrelationId.String() +
+	return `{"event_id":"` + routeEventID.String() + `","correlation_id":"` + routeCorrelationID.String() +
 		`","occurred_at":"` + routeWireTime + `","source":"mis","type":"login_started"}`
 }
 

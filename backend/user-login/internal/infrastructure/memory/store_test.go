@@ -65,11 +65,11 @@ func testID(n int) uuid.UUID {
 
 func event(id, scenario int, kind event2.Type, at time.Time) *event2.Request {
 	e := event2.Request{
-		EventID:    testID(id),
-		CorrelationId: testID(scenario),
-		Type:       kind,
-		Source:     event2.SourceMIS,
-		OccurredAt: at,
+		EventID:       testID(id),
+		CorrelationID: testID(scenario),
+		Type:          kind,
+		Source:        event2.SourceMIS,
+		OccurredAt:    at,
 	}
 	if kind == event2.LoginModeDetermined {
 		mode := event2.LoginModeCredentials
@@ -151,7 +151,7 @@ func TestProcessDeduplicationAndEquality(t *testing.T) {
 		name   string
 		change func(*event2.Request)
 	}{
-		{name: "другой сценарий", change: func(e *event2.Request) { e.CorrelationId = testID(101) }},
+		{name: "другой сценарий", change: func(e *event2.Request) { e.CorrelationID = testID(101) }},
 		{name: "другое время", change: func(e *event2.Request) { e.OccurredAt = e.OccurredAt.Add(time.Millisecond) }},
 		{name: "другой вариант", change: func(e *event2.Request) { *e.AuthMode = event2.LoginModeExistingSession }},
 		{name: "другой тип", change: func(e *event2.Request) { e.Type = event2.LoginFailed; e.AuthMode = nil }},
@@ -185,7 +185,7 @@ func TestProcessDeduplicationBeforeDeadline(t *testing.T) {
 	f.clock.Set(f.base.Add(31 * time.Minute))
 	process(t, f, e, nil)
 	changed := e.Clone()
-	changed.CorrelationId = testID(101)
+	changed.CorrelationID = testID(101)
 	process(t, f, &changed, dError.ErrConflict)
 	if got := scenario(t, f, 100).Outcome(); got != "" {
 		t.Fatalf("ранний возврат закрыл ожидание: %q", got)
@@ -505,7 +505,7 @@ func TestStoreScenarioOwnershipAndEventCopies(t *testing.T) {
 	if got := snapshot(t, f).TechnicalErrors[event2.LoginModeCredentials]; got != 1 {
 		t.Fatal("сущность и изменение счётчика ошибок не согласованы")
 	}
-	if err := f.store.DeleteScenario(e.CorrelationId); err != nil {
+	if err := f.store.DeleteScenario(e.CorrelationID); err != nil {
 		t.Fatal(err)
 	}
 	if hasEvent(t, f, 1) || scenario(t, f, 100) != nil {

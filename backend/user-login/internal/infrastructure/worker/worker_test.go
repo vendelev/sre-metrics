@@ -94,11 +94,11 @@ func waitResult(t *testing.T, done <-chan error) error {
 
 func ingestEvent(id int, kind dEvent.Type, at time.Time) *dEvent.Request {
 	e := &dEvent.Request{
-		EventID:    uuid.MustParse(fmt.Sprintf("019aabcd-0000-7000-8000-%012x", id)),
-		CorrelationId: uuid.MustParse("019aabcd-0000-7000-9000-000000000100"),
-		OccurredAt: at,
-		Type:       kind,
-		Source:     dEvent.SourceMIS,
+		EventID:       uuid.MustParse(fmt.Sprintf("019aabcd-0000-7000-8000-%012x", id)),
+		CorrelationID: uuid.MustParse("019aabcd-0000-7000-9000-000000000100"),
+		OccurredAt:    at,
+		Type:          kind,
+		Source:        dEvent.SourceMIS,
 	}
 	if kind == dEvent.LoginModeDetermined {
 		mode := dEvent.LoginModeCredentials
@@ -181,7 +181,7 @@ func TestWorkerFIFOAndDiagnostics(t *testing.T) {
 	}
 	drainWorker(t, w, ingest)
 	{
-		scenario, ok := store.FindScenario(events[0].CorrelationId)
+		scenario, ok := store.FindScenario(events[0].CorrelationID)
 		if !ok || scenario.Outcome() != dScenario.OutcomeSuccess {
 			t.Fatal("не сохранён первый исход")
 		}
@@ -210,13 +210,13 @@ func TestWorkerFIFOAndDiagnostics(t *testing.T) {
 	}
 	for _, index := range []int{0, 2} {
 		entry := records[index]
-		if entry["reason"] != "event_conflict" || entry["correlation_id"] != events[0].CorrelationId.String() ||
+		if entry["reason"] != "event_conflict" || entry["correlation_id"] != events[0].CorrelationID.String() ||
 			entry["type"] == nil ||
 			entry["event_id"] == nil {
 			t.Fatalf("неполная диагностика отказа: %v", entry)
 		}
 	}
-	if records[1]["level"] != "WARN" || records[1]["correlation_id"] != events[0].CorrelationId.String() ||
+	if records[1]["level"] != "WARN" || records[1]["correlation_id"] != events[0].CorrelationID.String() ||
 		len(records[1]) != 4 {
 		t.Fatalf("неверная диагностика отрицательной длительности: %v", records[1])
 	}
@@ -322,7 +322,7 @@ func TestWorkerDeadlineAfterQueueWait(t *testing.T) {
 				if offset == 0 {
 					want = dScenario.OutcomeUnknown
 				}
-				scenario, ok := store.FindScenario(success.CorrelationId)
+				scenario, ok := store.FindScenario(success.CorrelationID)
 				if !ok || scenario.Outcome() != want || oteltest.Read(t, recorder).Completed[want] != 1 {
 					t.Fatal("ожидание в очереди не учтено при проверке deadline")
 				}
@@ -433,7 +433,7 @@ func TestWorkerMaintenanceAndDrain(t *testing.T) {
 		// Состояние читается только после завершения его единственного владельца.
 		// Без обработки новых событий запись с истёкшим retention остаётся в памяти,
 		// если после отмены не было новых вызовов обслуживания.
-		scenario, ok := store.FindScenario(ingestEvent(1, dEvent.LoginStarted, c.Now()).CorrelationId)
+		scenario, ok := store.FindScenario(ingestEvent(1, dEvent.LoginStarted, c.Now()).CorrelationID)
 		if !ok || scenario.Outcome() != dScenario.OutcomeUnknown {
 			t.Fatal("после отмены обслуживания выполнена новая очистка")
 		}
@@ -471,7 +471,7 @@ func TestWorkerConcurrentSenders(t *testing.T) {
 	otherMode := ingestEvent(2, dEvent.LoginModeDetermined, now)
 	*otherMode.AuthMode = dEvent.LoginModeExistingSession
 	otherScenario := ingestEvent(2, dEvent.LoginFailed, now)
-	otherScenario.CorrelationId = uuid.MustParse("019aabcd-0000-7000-9000-000000000101")
+	otherScenario.CorrelationID = uuid.MustParse("019aabcd-0000-7000-9000-000000000101")
 	duplicates := make([]*dEvent.Request, 12)
 	for i := range duplicates {
 		duplicates[i] = success
@@ -601,7 +601,7 @@ func TestWorkerConcurrentSenders(t *testing.T) {
 					continue
 				}
 				stored++
-				scenario, ok := store.FindScenario(e.CorrelationId)
+				scenario, ok := store.FindScenario(e.CorrelationID)
 				if !ok {
 					t.Fatal("индекс ссылается на отсутствующий сценарий")
 				}

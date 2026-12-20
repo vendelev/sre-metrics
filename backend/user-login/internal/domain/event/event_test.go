@@ -17,7 +17,7 @@ func TestRequestClone(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			original := event.Request{
-				EventID: uuid.UUID{1}, CorrelationId: uuid.UUID{2},
+				EventID: uuid.UUID{1}, CorrelationID: uuid.UUID{2},
 				OccurredAt: time.Date(2026, 11, 2, 12, 0, 0, 0, time.UTC),
 				Type:       event.LoginStarted, Source: event.SourceMIS,
 			}

@@ -122,11 +122,11 @@ func ParseTime(value string, now time.Time) (time.Time, error) {
 // Request объединяет предметные данные одного факта входа.
 // Само объявление структуры не обеспечивает проверку контракта.
 type Request struct {
-	EventID    uuid.UUID
-	CorrelationId uuid.UUID
-	OccurredAt time.Time
-	Source     Source
-	Type       Type
+	EventID       uuid.UUID
+	CorrelationID uuid.UUID
+	OccurredAt    time.Time
+	Source        Source
+	Type          Type
 	// AuthMode содержит вариант входа; nil означает его отсутствие.
 	AuthMode *OAuthMode
 }
