@@ -23,7 +23,7 @@ final readonly class AuthController
     #[Get('/oauth2/auth')]
     public function auth(Request $request): string
     {
-        $correlationId = $request->query('correlation_id');
+        $correlationId = $request->attributes->get('correlationId');
         $correlationId = is_string($correlationId) ? htmlspecialchars($correlationId, ENT_QUOTES, 'UTF-8') : '';
 
         return <<<HTML
@@ -53,9 +53,9 @@ final readonly class AuthController
     public function index(Request $request): RedirectResponse
     {
         $code = number_format(microtime(true), 6, '.', '');
-        $correlationId = $request->query('correlation_id');
+        $correlationId = $request->attributes->get('correlationId');
         $query = ['code' => $code];
-        if (is_string($correlationId) && $correlationId !== '') {
+        if (!empty($correlationId)) {
             $this->events->send($correlationId, 'auth', 'login_mode_determined', 'credentials');
             $query['correlation_id'] = $correlationId;
         }

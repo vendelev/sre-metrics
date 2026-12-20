@@ -112,7 +112,6 @@ return [
             'allowed_headers' => [
                 'content-type',
                 'accept',
-                'x-request-id',
                 'x-trace-id',
             ],
             'sensitive_headers' => [
@@ -126,7 +125,6 @@ return [
             'allowed_headers' => [
                 'content-type',
                 'accept',
-                'x-request-id',
                 'x-trace-id',
             ],
             'sensitive_headers' => [

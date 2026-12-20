@@ -56,7 +56,6 @@
 
 			fields {
 				request>remote_ip rename remote_addr
-				request>headers>X-Request-Id rename request_id
 				request>method rename request_method
 				request>uri delete
 				request>host rename host
@@ -79,7 +78,6 @@
 	log_append host {host}
 	log_append request_method {method}
 	log_append <request_uri {uri}
-	log_append request_id {header.X-Request-Id}
 	log_append http_referrer {header.Referer}
 	log_append http_user_agent {header.User-Agent}
 

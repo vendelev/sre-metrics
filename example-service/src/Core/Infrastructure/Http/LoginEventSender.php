@@ -28,7 +28,7 @@ final readonly class LoginEventSender implements LoginEventSenderInterface
     {
         try {
             $event = [
-                'event_id' => Uuid::uuid4()->toString(),
+                'event_id' => Uuid::uuid7()->toString(),
                 'correlation_id' => $correlationId,
                 'occurred_at' => new DateTimeImmutable('now', new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s.v\Z'),
                 'source' => $source,

@@ -6,6 +6,7 @@ namespace Tests\Suite\Site\Presentation\Http\Controller;
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\TestDox;
 use Ramsey\Uuid\Uuid;
 use Tests\AppTestCase;
@@ -28,11 +29,27 @@ final class SiteControllerTest extends AppTestCase
         self::assertIsString($query['correlation_id']);
         self::assertTrue(Uuid::isValid($query['correlation_id']));
         self::assertStringStartsWith('/oauth2/auth?', $location);
+        self::assertSame($query['correlation_id'], Log::sharedContext()['correlationId']);
         Http::assertSent(static fn(Request $request): bool =>
             $request->url() === 'http://user-login-metrics:8080/metrics/b/user-login/events'
             && $request['type'] === 'login_started'
             && $request['source'] === 'mis'
-            && $request['correlation_id'] === $query['correlation_id']);
+            && $request['correlation_id'] === $query['correlation_id']
+            && $request->header('X-Correlation-Id') === [$query['correlation_id']]);
+    }
+
+    #[TestDox('Новая цепочка использует переданный идентификатор корреляции')]
+    public function testIndexWithCorrelationIdFromHeader(): void
+    {
+        Http::fake(['http://user-login-metrics:8080/*' => Http::response(null, 202)]);
+        $id = '019a0000-0000-7000-8000-000000000001';
+
+        $this->get('/', ['X-Correlation-Id' => $id])
+            ->assertRedirect('/oauth2/auth?correlation_id=' . $id);
+        Http::assertSent(static fn(Request $request): bool =>
+            $request['type'] === 'login_started'
+            && $request['source'] === 'mis'
+            && $request['correlation_id'] === $id);
     }
 
     #[TestDox('Callback сохраняет сессию, а следующий запрос учитывает успех')]
@@ -53,6 +70,29 @@ final class SiteControllerTest extends AppTestCase
             && $request['correlation_id'] === $id);
         $this->get('/?correlation_id=' . $id)->assertOk()->assertSeeText('OK');
         Http::assertSentCount(2);
+    }
+
+    #[TestDox('Callback и завершение входа используют идентификатор из заголовка')]
+    public function testLoginWithCorrelationIdFromHeader(): void
+    {
+        Http::fake([
+            'http://auth/oauth2/check_code' => Http::response(['status' => 'ok']),
+            'http://user-login-metrics:8080/*' => Http::response(null, 202),
+        ]);
+        $id = '019a0000-0000-7000-8000-000000000001';
+        $headers = ['X-Correlation-Id' => $id];
+
+        $this->get('/?code=123', $headers)->assertRedirect('/?correlation_id=' . $id);
+        Http::assertSent(static fn(Request $request): bool =>
+            $request->url() === 'http://auth/oauth2/check_code'
+            && $request->header('X-Correlation-Id') === [$id]);
+
+        $this->get('/', $headers)->assertOk()->assertSeeText('OK');
+        Http::assertSent(static fn(Request $request): bool =>
+            $request->url() === 'http://user-login-metrics:8080/metrics/b/user-login/events'
+            && $request['type'] === 'login_succeeded'
+            && $request['source'] === 'mis'
+            && $request['correlation_id'] === $id);
     }
 
     #[TestDox('Ошибка проверки кода возвращает 403 без события успеха')]

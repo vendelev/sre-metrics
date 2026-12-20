@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Core\Presentation\Http\Middleware\CorrelationContext;
 use App\Core\Presentation\Http\Middleware\RandomDelay;
 
 return [
@@ -27,7 +28,7 @@ return [
     /*
      * This middleware will be applied to all routes.
      */
-    'middleware' => [RandomDelay::class],
+    'middleware' => [CorrelationContext::class, RandomDelay::class],
 
     /*
      * When enabled, implicitly scoped bindings will be enabled by default.

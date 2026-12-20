@@ -26,7 +26,6 @@ services:
             - --log.level=INFO
             - --accesslog=true
             - --accesslog.fields.headers.defaultmode=drop
-            - --accesslog.fields.headers.names.X-Request-ID=keep
             - --accesslog.fields.headers.names.traceparent=keep
             - --tracing=true
             - --tracing.addinternals=true

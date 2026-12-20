@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Site\Presentation\Http\Controller;
 
+use App\Core\Domain\CorrelationSetterInterface;
 use App\Core\Domain\LoginEventSenderInterface;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
@@ -18,8 +19,10 @@ use Spatie\RouteAttributes\Attributes\Get;
 
 final readonly class SiteController
 {
-    public function __construct(private LoginEventSenderInterface $events)
-    {
+    public function __construct(
+        private LoginEventSenderInterface $events,
+        private CorrelationSetterInterface $correlationContext,
+    ) {
     }
 
     /**
@@ -28,7 +31,7 @@ final readonly class SiteController
     #[Get('/', middleware: [EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class])]
     public function index(Request $request): string|RedirectResponse|Response
     {
-        $correlationId = $request->query('correlation_id');
+        $correlationId = $request->attributes->get('correlationId');
 
         if (!array_key_exists('code', $request->query())) {
             if ($request->session()->get('site_authenticated') === true) {
@@ -43,7 +46,8 @@ final readonly class SiteController
                 return $html;
             }
 
-            $correlationId = Uuid::uuid4()->toString();
+            $correlationId = Uuid::uuid7()->toString();
+            $this->correlationContext->set($request, $correlationId);
             $this->events->send($correlationId, 'mis', 'login_started');
 
             return new RedirectResponse('/oauth2/auth?' . http_build_query(['correlation_id' => $correlationId]));
@@ -51,7 +55,6 @@ final readonly class SiteController
 
         try {
             $result = Http::timeout(1.5)
-                ->withHeader('X-Correlation-Id', $correlationId)
                 ->post(
                     rtrim(config('services.auth.url'), '/') . '/oauth2/check_code',
                     ['code' => $request->query('code')]
