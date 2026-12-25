@@ -8,6 +8,7 @@ use App\Core\Presentation\Http\Middleware\CorrelationContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Override;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\AppTestCase;
@@ -15,6 +16,7 @@ use Tests\AppTestCase;
 final class CorrelationContextTest extends AppTestCase
 {
     /** @var array<string> */
+    #[Override]
     protected array $connectionsToTransact = [];
 
     /**
@@ -24,14 +26,12 @@ final class CorrelationContextTest extends AppTestCase
     #[TestDox('Middleware передаёт идентификатор корреляции в запрос и контекст логов')]
     public function testCorrelationContext(string $uri, ?string $header, ?string $expected): void
     {
-        Route::get('/test-correlation-context', static function (Request $request): array {
-            return [
-                'attribute' => $request->attributes->get('correlationId'),
-                'attributePresent' => $request->attributes->has('correlationId'),
-                'context' => Log::sharedContext()['correlationId'] ?? null,
-                'contextPresent' => array_key_exists('correlationId', Log::sharedContext()),
-            ];
-        });
+        Route::get('/test-correlation-context', static fn(Request $request): array => [
+            'attribute' => $request->attributes->get('correlationId'),
+            'attributePresent' => $request->attributes->has('correlationId'),
+            'context' => Log::sharedContext()['correlationId'] ?? null,
+            'contextPresent' => array_key_exists('correlationId', Log::sharedContext()),
+        ])->middleware(CorrelationContext::class);
 
         $headers = $header === null ? [] : ['X-Correlation-Id' => $header];
 
