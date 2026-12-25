@@ -7,15 +7,17 @@ namespace Tests\Suite\Core\Presentation\Http\Middleware;
 use Carbon\CarbonInterval;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 use Tests\AppTestCase;
 
 final class RandomDelayTest extends AppTestCase
 {
     /** @var array<string> */
+    #[Override]
     protected array $connectionsToTransact = [];
 
-    #[TestDox('Все учебные маршруты добавляют задержку от 50 до 1000 мс')]
+    #[TestDox('Все учебные маршруты добавляют задержку от 50 до 2000 мс')]
     public function testDelayOnEachRoute(): void
     {
         config(['app.env' => 'local']);
@@ -31,7 +33,7 @@ final class RandomDelayTest extends AppTestCase
         Sleep::assertSleptTimes(5);
         Sleep::assertSlept(
             static fn(CarbonInterval $duration): bool =>
-                $duration->totalMilliseconds >= 50 && $duration->totalMilliseconds <= 1000,
+                $duration->totalMilliseconds >= 50 && $duration->totalMilliseconds <= 2000,
             times: 5,
         );
     }

@@ -58,14 +58,12 @@
   [CodeHints.md](.agents/rules/CodeHints.md).
 - Перед проектированием, изменением и ревью HTTP-маршрутов читайте правила именования:
   [RestApiEndpointNaming.md](.agents/rules/RestApiEndpointNaming.md).
-- Структура пакетов, зависимости, интерфейсы и жизненный цикл:
-  [Architecture.md](.agents/rules/Architecture.md).
-- Написание, изменение и оценка тестов:
-  [Testing.md](.agents/rules/Testing.md).
+- Структура пакетов, зависимости, интерфейсы и жизненный цикл: [Architecture.md](.agents/rules/Architecture.md).
+- Написание, изменение и оценка тестов: [Testing.md](.agents/rules/Testing.md).
 - Для задач по Go загружайте `golang-how-to`, когда навык доступен,
   и следуйте его маршрутизации к профильным навыкам.
-- Для README и технической документации читайте
-  [tech-doc](.agents/skills/tech-doc/SKILL.md).
+- Для README и технической документации читайте [tech-doc](.agents/skills/tech-doc/SKILL.md).
+- Для PHP изучи и используй [правила](example-service/.agents/rules)
 
 ## Документация
 

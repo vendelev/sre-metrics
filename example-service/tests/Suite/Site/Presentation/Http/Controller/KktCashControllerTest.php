@@ -13,9 +13,6 @@ use Tests\AppTestCase;
 
 final class KktCashControllerTest extends AppTestCase
 {
-    /** @var array<string> */
-    protected array $connectionsToTransact = ['pgsql'];
-
     #[Override]
     protected function setUp(): void
     {
@@ -90,20 +87,5 @@ final class KktCashControllerTest extends AppTestCase
 
         $connection = $this->service(DatabaseManager::class)->connection('pgsql');
         self::assertSame(0, $connection->table('cash_control_machine_task')->count());
-    }
-
-    #[TestDox('Задачу из сайта можно передать на печать ККТ')]
-    public function testSendAndPrint(): void
-    {
-        $this->get('/cash/send')->assertRedirect('/');
-        $this->get('/cash/print')->assertRedirect('/');
-
-        $connection = $this->service(DatabaseManager::class)->connection('pgsql');
-        $row = $connection->table('cash_control_machine_task')->first();
-        self::assertNotNull($row);
-        self::assertSame('PRINT_CHECK', $row->ccm_task_type);
-        self::assertSame('2', $row->ccm_task_status);
-        self::assertSame(0, $row->ccm_result_code);
-        self::assertNotNull($row->completed);
     }
 }

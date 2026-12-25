@@ -7,6 +7,7 @@ namespace Tests\Suite\Site\Presentation\Http\Controller;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Override;
 use PHPUnit\Framework\Attributes\TestDox;
 use Ramsey\Uuid\Uuid;
 use Tests\AppTestCase;
@@ -14,6 +15,7 @@ use Tests\AppTestCase;
 final class SiteControllerTest extends AppTestCase
 {
     /** @var array<string> */
+    #[Override]
     protected array $connectionsToTransact = [];
 
     #[TestDox('Новая цепочка отправляет начало и передаёт correlation_id в Auth')]
@@ -23,6 +25,7 @@ final class SiteControllerTest extends AppTestCase
         Http::fake(['http://user-login-metrics:8080/*' => Http::response(null, 202)]);
         $response = $this->get('/');
         $response->assertRedirect();
+
         $location = $response->headers->get('Location');
         self::assertIsString($location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
@@ -38,18 +41,22 @@ final class SiteControllerTest extends AppTestCase
             && $request->header('X-Correlation-Id') === [$query['correlation_id']]);
     }
 
-    #[TestDox('Новая цепочка использует переданный идентификатор корреляции')]
+    #[TestDox('Новая попытка входа получает собственный идентификатор даже при наличии заголовка')]
     public function testIndexWithCorrelationIdFromHeader(): void
     {
         Http::fake(['http://user-login-metrics:8080/*' => Http::response(null, 202)]);
         $id = '019a0000-0000-7000-8000-000000000001';
 
-        $this->get('/', ['X-Correlation-Id' => $id])
-            ->assertRedirect('/oauth2/auth?correlation_id=' . $id);
+        $response = $this->get('/', ['X-Correlation-Id' => $id]);
+        $newId = Log::sharedContext()['correlationId'];
+        self::assertIsString($newId);
+        self::assertTrue(Uuid::isValid($newId));
+        self::assertNotSame($id, $newId);
+        $response->assertRedirect('/oauth2/auth?correlation_id=' . $newId);
         Http::assertSent(static fn(Request $request): bool =>
             $request['type'] === 'login_started'
             && $request['source'] === 'mis'
-            && $request['correlation_id'] === $id);
+            && $request['correlation_id'] === $newId);
     }
 
     #[TestDox('Callback сохраняет сессию, а следующий запрос учитывает успех')]
@@ -62,13 +69,13 @@ final class SiteControllerTest extends AppTestCase
         $id = '019a0000-0000-7000-8000-000000000001';
         $this->get('/?code=123&correlation_id=' . $id)->assertRedirect('/?correlation_id=' . $id);
         Http::assertSentCount(1);
-        $this->get('/?correlation_id=' . $id)->assertOk()->assertSeeText('OK');
+        $this->get('/?correlation_id=' . $id)->assertOk()->assertSeeText('Авторизация успешна');
         Http::assertSent(static fn(Request $request): bool =>
             $request->url() === 'http://user-login-metrics:8080/metrics/b/user-login/events'
             && $request['type'] === 'login_succeeded'
             && $request['source'] === 'mis'
             && $request['correlation_id'] === $id);
-        $this->get('/?correlation_id=' . $id)->assertOk()->assertSeeText('OK');
+        $this->get('/?correlation_id=' . $id)->assertOk()->assertSeeText('Авторизация успешна');
         Http::assertSentCount(2);
     }
 
@@ -87,7 +94,7 @@ final class SiteControllerTest extends AppTestCase
             $request->url() === 'http://auth/oauth2/check_code'
             && $request->header('X-Correlation-Id') === [$id]);
 
-        $this->get('/', $headers)->assertOk()->assertSeeText('OK');
+        $this->get('/', $headers)->assertOk()->assertSeeText('Авторизация успешна');
         Http::assertSent(static fn(Request $request): bool =>
             $request->url() === 'http://user-login-metrics:8080/metrics/b/user-login/events'
             && $request['type'] === 'login_succeeded'
@@ -132,7 +139,7 @@ final class SiteControllerTest extends AppTestCase
             'site_authenticated' => true,
             'login_pending' => ['previous' => true],
         ]);
-        $this->get('/')->assertOk()->assertSee('href="/logout"', false)->assertSeeText('Выйти');
+        $this->get('/')->assertOk()->assertSeeHtml('href="/logout"')->assertSeeText('Выйти');
         $this->get('/logout')
             ->assertRedirect('/')
             ->assertSessionMissing('site_authenticated')

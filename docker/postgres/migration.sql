@@ -19,7 +19,7 @@ create table if not exists person_messages_log
     deleted                boolean default false    not null
 );
 
-create table if not exists  protocol
+create table if not exists protocol
 (
     protocol_id           bigserial primary key,
     protocol_type_id      integer,
@@ -27,13 +27,20 @@ create table if not exists  protocol
     deleted               boolean default false     not null
 );
 
-create table cash_control_machine_task
+create table if not exists cash_control_machine_task
 (
-    ccm_task_id                 bigserial primary key,
-    ccm_task_type               varchar(50)                not null,
-    ccm_task_status             varchar(50)                not null,
-    ccm_result_code             integer,
-    completed                   timestamp with time zone,
-    created                     timestamp with time zone   not null,
-    deleted                     boolean      default false not null
+    ccm_task_id          bigserial primary key,
+    ccm_task_type        varchar(50)                not null,
+    ccm_task_status      varchar(50)                not null,
+    ccm_result_code      integer,
+    reference_ccm_id     integer,
+    completed            timestamp with time zone,
+    created              timestamp with time zone   not null,
+    deleted              boolean      default false not null
+);
+
+CREATE TABLE if not exists person_bill (
+    created             timestamp with time zone NOT NULL,
+    deleted             boolean NOT NULL DEFAULT false,
+    is_deleted          boolean NOT NULL DEFAULT false
 );
