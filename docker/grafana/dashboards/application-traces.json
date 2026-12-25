@@ -4,7 +4,7 @@
   "metadata": {"name": "application-traces"},
   "spec": {
   "title": "HTTP-запросы приложений — выборка трейсов",
-  "description": "Серверные HTTP-спаны выбранных сервисов за заданный период. Выборка ограничена 50 трейсами",
+  "description": "Серверные HTTP-спаны выбранных сервисов из 50 самых свежих подходящих трейсов за заданный период.",
   "tags": ["traces", "http"],
   "annotations": [],
   "cursorSync": "Off",
@@ -59,7 +59,7 @@
         {"kind": "PanelQuery", "spec": {"refId": "A", "hidden": false, "query": {
           "kind": "DataQuery", "group": "tempo", "version": "v0", "datasource": {"name": "tempo"}, "spec": {
           "queryType": "traceql",
-          "query": "{ resource.service.name =~ `${service:regex}` && kind = server && (span.http.request.method != nil || span.http.method != nil) } | select(name, resource.service.name, span.http.method, span.http.request.method, span.http.status_code, span.http.response.status_code, span.http.target, span.http.url, span.url.full, span.url.path)",
+          "query": "{ resource.service.name =~ `${service:regex}` && kind = server && (span.http.request.method != nil || span.http.method != nil) } | select(name, resource.service.name, span.http.method, span.http.request.method, span.http.status_code, span.http.response.status_code, span.http.target, span.http.url, span.url.full, span.url.path) with (most_recent=true)",
           "tableType": "spans",
           "limit": 50,
           "spss": 100,

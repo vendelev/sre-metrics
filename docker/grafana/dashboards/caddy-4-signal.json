@@ -15,13 +15,14 @@
         "name": "stand", "label": "Стенд", "type": "query",
         "datasource": {"type": "prometheus", "uid": "prometheus"},
         "query": {"query": "label_values(caddy_http_request_duration_seconds_count{handler=\"php\"}, stand)", "refId": "stand"},
-        "refresh": 1, "sort": 1, "multi": false, "includeAll": false, "options": []
+        "current": {"text": "local", "value": "local"},
+        "refresh": 2, "sort": 1, "multi": false, "includeAll": false, "options": []
       },
       {
         "name": "service", "label": "Сервис", "type": "query",
         "datasource": {"type": "prometheus", "uid": "prometheus"},
         "query": {"query": "label_values(caddy_http_request_duration_seconds_count{stand=~\"$stand\", handler=\"php\"}, service)", "refId": "service"},
-        "refresh": 1, "sort": 1, "multi": true, "includeAll": true, "allValue": ".*", "options": []
+        "refresh": 2, "sort": 1, "multi": true, "includeAll": true, "allValue": ".*", "options": []
       }
     ]
   },

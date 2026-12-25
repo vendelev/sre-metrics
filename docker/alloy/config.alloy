@@ -7,10 +7,10 @@ discovery.docker "local" {
 discovery.relabel "caddy_containers" {
 	targets = discovery.docker.local.targets
 
-	// Выбираем адреса контейнеров в сети, доступной Alloy.
+	// Выбираем контейнеры с меткой metrics.scrape=caddy.
 	rule {
 		action        = "keep"
-		source_labels = ["__meta_docker_container_label_metrics_scrape", "__meta_docker_network_name"]
+		source_labels = ["__meta_docker_container_label_metrics_scrape"]
 		regex         = "caddy"
 	}
 
