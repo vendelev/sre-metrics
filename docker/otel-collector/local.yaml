@@ -3,10 +3,10 @@ processors:
     error_mode: propagate
     metric_conditions:
       - >-
-        metric.name == "cash.receipt.print.task.created.per.minute" or
-        metric.name == "cash.receipt.print.task.succeeded.per.minute" or
-        metric.name == "cash.receipt.print.task.failed.per.minute" or
-        metric.name == "cash.receipt.print.task.duration.per.minute"
+        metric.name == "billing.ccm.print.task.created.per.minute" or
+        metric.name == "billing.ccm.print.task.succeeded.per.minute" or
+        metric.name == "billing.ccm.print.task.failed.per.minute" or
+        metric.name == "billing.ccm.print.task.duration.per.minute"
   filter/only_billing:
     error_mode: propagate
     metric_conditions:

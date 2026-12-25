@@ -20,9 +20,9 @@
       "gridPos": {"x": 0, "y": 0, "w": 24, "h": 10},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"refId": "A", "expr": "last_over_time(cash_receipt_print_task_created_per_minute[1m])", "interval": "1m", "legendFormat": "Создано", "range": true},
-        {"refId": "B", "expr": "last_over_time(cash_receipt_print_task_succeeded_per_minute[1m])", "interval": "1m", "legendFormat": "Напечатано", "range": true},
-        {"refId": "C", "expr": "last_over_time(cash_receipt_print_task_failed_per_minute[1m])", "interval": "1m", "legendFormat": "Ошибка", "range": true}
+        {"refId": "A", "expr": "last_over_time(billing_ccm_print_task_created_per_minute[1m])", "interval": "1m", "legendFormat": "Создано", "range": true},
+        {"refId": "B", "expr": "last_over_time(billing_ccm_print_task_succeeded_per_minute[1m])", "interval": "1m", "legendFormat": "Напечатано", "range": true},
+        {"refId": "C", "expr": "last_over_time(billing_ccm_print_task_failed_per_minute[1m])", "interval": "1m", "legendFormat": "Ошибка", "range": true}
       ],
       "fieldConfig": {"defaults": {"unit": "none", "min": 0, "decimals": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": false}}, "overrides": []},
       "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}}
@@ -36,7 +36,7 @@
       "gridPos": {"x": 0, "y": 10, "w": 24, "h": 10},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"refId": "A", "expr": "last_over_time(cash_receipt_print_task_duration_per_minute_seconds[1m]) / (last_over_time(cash_receipt_print_task_succeeded_per_minute[1m]) > 0)", "interval": "1m", "legendFormat": "Среднее время", "range": true}
+        {"refId": "A", "expr": "last_over_time(billing_ccm_print_task_duration_per_minute_seconds[1m]) / (last_over_time(billing_ccm_print_task_succeeded_per_minute[1m]) > 0)", "interval": "1m", "legendFormat": "Среднее время", "range": true}
       ],
       "fieldConfig": {"defaults": {"unit": "s", "min": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": false}}, "overrides": []},
       "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}}

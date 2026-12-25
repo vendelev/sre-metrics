@@ -17,9 +17,9 @@
 к минуте `completed` при статусе `1` и коде результата `0`. Без `completed` печать не учитывается.
 
 [Экспортёр](internal/infrastructure/otel/recorder.go) передаёт Gauge с отметкой начала минуты. 
-В Prometheus это `cash_receipt_print_task_created_per_minute` и
-`cash_receipt_print_task_succeeded_per_minute`, а также
-`cash_receipt_print_task_duration_per_minute` — сумма времени от `created` до `completed` для успешных задач. 
+В Prometheus это `billing_ccm_print_task_created_per_minute` и
+`billing_ccm_print_task_succeeded_per_minute`, а также
+`billing_ccm_print_task_duration_per_minute` — сумма времени от `created` до `completed` для успешных задач.
 Длительности группируются по минуте `completed`; предполагается, что `created` всегда задан и не позже `completed`. 
 Среднее за минуту — сумма секунд, делённая на число успешных задач.
 Без успешных задач среднее отсутствует. 
@@ -35,6 +35,9 @@
 `BILLING_POLL_INTERVAL` — период опроса (1 мин), `BILLING_QUERY_TIMEOUT` — общий
 бюджет чтения и отправки (10 с), `BILLING_SHUTDOWN_TIMEOUT` — остановка экспортёра (10 с).
 В Compose имя сервиса и атрибуты задают `BILLING_OTEL_SERVICE_NAME` и `BILLING_OTEL_RESOURCE_ATTRIBUTES`.
+Задайте `NODE_NAME` и `ENVIRONMENT` перед `BILLING_OTEL_RESOURCE_ATTRIBUTES`, как в [примере `.env`](../../.env.example).
+Compose подставляет их в атрибуты сборщика и в [правило `BillingCollectorAbsent`](../../docker-compose.grafana.yml).
+После изменения пересоздайте контейнеры `billing-metrics` и `prometheus`.
 Используется общий `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`. Для сохранения времени точек
 [локальный Collector](../../docker/otel-collector/local.yaml) направляет эти метрики
 в Prometheus через Remote Write, исключая их из обычного scrape.

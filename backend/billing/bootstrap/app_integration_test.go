@@ -45,8 +45,8 @@ func TestRunWithPostgresAndOTLP(t *testing.T) {
 					}
 				}
 			}
-			if got["cash.receipt.print.task.created.per.minute"] &&
-				got["cash.receipt.print.task.succeeded.per.minute"] {
+			if got["billing.ccm.print.task.created.per.minute"] &&
+				got["billing.ccm.print.task.succeeded.per.minute"] {
 				cancel()
 				select {
 				case err := <-done:

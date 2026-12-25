@@ -30,9 +30,9 @@ func TestRecorderOTLPExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string][]int64{
-		"cash.receipt.print.task.created.per.minute":   {5, 0, 0},
-		"cash.receipt.print.task.succeeded.per.minute": {3, 0, 2},
-		"cash.receipt.print.task.failed.per.minute":    {1, 0, 0},
+		"billing.ccm.print.task.created.per.minute":   {5, 0, 0},
+		"billing.ccm.print.task.succeeded.per.minute": {3, 0, 2},
+		"billing.ccm.print.task.failed.per.minute":    {1, 0, 0},
 	}
 	durationSeen := false
 	select {
@@ -40,7 +40,7 @@ func TestRecorderOTLPExport(t *testing.T) {
 		for _, resource := range sample.Request.ResourceMetrics {
 			for _, scope := range resource.ScopeMetrics {
 				for _, item := range scope.Metrics {
-					if item.Name == "cash.receipt.print.task.duration.per.minute" {
+					if item.Name == "billing.ccm.print.task.duration.per.minute" {
 						if item.Unit != "s" {
 							t.Fatalf("единица длительности: %q, ожидалось s", item.Unit)
 						}

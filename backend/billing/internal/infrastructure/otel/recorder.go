@@ -45,22 +45,22 @@ func (r *Recorder) Record(ctx context.Context, totals []dResponse.Totals) error 
 		Scope: instrumentation.Scope{Name: "billing"},
 		Metrics: []metricdata.Metrics{
 			{
-				Name: "cash.receipt.print.task.created.per.minute",
+				Name: "billing.ccm.print.task.created.per.minute",
 				Unit: taskUnit,
 				Data: metricdata.Gauge[int64]{DataPoints: created},
 			},
 			{
-				Name: "cash.receipt.print.task.succeeded.per.minute",
+				Name: "billing.ccm.print.task.succeeded.per.minute",
 				Unit: taskUnit,
 				Data: metricdata.Gauge[int64]{DataPoints: succeeded},
 			},
 			{
-				Name: "cash.receipt.print.task.duration.per.minute",
+				Name: "billing.ccm.print.task.duration.per.minute",
 				Unit: "s",
 				Data: metricdata.Gauge[float64]{DataPoints: duration},
 			},
 			{
-				Name: "cash.receipt.print.task.failed.per.minute",
+				Name: "billing.ccm.print.task.failed.per.minute",
 				Unit: taskUnit,
 				Data: metricdata.Gauge[int64]{DataPoints: failed},
 			},
