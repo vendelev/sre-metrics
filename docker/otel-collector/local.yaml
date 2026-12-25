@@ -11,10 +11,25 @@ processors:
     error_mode: propagate
     metric_conditions:
       - >-
-        metric.name != "cash.receipt.print.task.created.per.minute" and
-        metric.name != "cash.receipt.print.task.succeeded.per.minute" and
-        metric.name != "cash.receipt.print.task.failed.per.minute" and
-        metric.name != "cash.receipt.print.task.duration.per.minute"
+        metric.name != "billing.ccm.print.task.created.per.minute" and
+        metric.name != "billing.ccm.print.task.succeeded.per.minute" and
+        metric.name != "billing.ccm.print.task.failed.per.minute" and
+        metric.name != "billing.ccm.print.task.duration.per.minute"
+
+  # Метки node/environment нужны правилам Prometheus и маршрутизации
+  # алертов в Keep, а remote write resource-атрибуты в лейблы
+  # не конвертирует, поэтому копируем их на точки сами.
+  transform/billing_labels:
+    error_mode: propagate
+    metric_statements:
+      - context: datapoint
+        statements:
+          - >-
+            set(attributes["node"], resource.attributes["host.name"])
+            where resource.attributes["host.name"] != nil
+          - >-
+            set(attributes["environment"], resource.attributes["deployment.environment.name"])
+            where resource.attributes["deployment.environment.name"] != nil
 
   filter/tempo_healthcheck:
     error_mode: ignore
@@ -54,7 +69,7 @@ service:
     # Передаём точки с исходным временем минуты без повторного сбора через scrape.
     metrics/billing:
       receivers: [otlp]
-      processors: [memory_limiter, filter/only_billing, resource/common]
+      processors: [memory_limiter, filter/only_billing, resource/common, transform/billing_labels]
       exporters: [prometheus_remote_write/billing]
 
     traces:

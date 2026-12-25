@@ -1,0 +1,14 @@
+# Порог ошибок печати откалиброван по прод-копии (2026-12): норма
+# 1-5 ошибок/сутки, инцидентные сутки 47-69.
+groups:
+  - name: billing
+    rules:
+      # Сборщик публикует сэмпл за каждую минуту, включая нули,
+      # поэтому сумма по окну корректна.
+      - alert: BillingPrintErrorsElevated
+        expr: sum by (node, environment) (sum_over_time(billing_ccm_print_task_failed_per_minute{node!="",environment!=""}[24h])) > 25
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Ошибки печати чеков за сутки: {{ $value }} (норма 1-5)"

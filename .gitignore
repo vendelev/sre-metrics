@@ -10,3 +10,4 @@ __pycache__/
 /.opencode
 /.agents/skills/
 /.vscode/settings.json
+/docker-compose.override.yml

@@ -7,6 +7,8 @@ rule_files:
   - /etc/prometheus/rules/login-observability.yml
   - /etc/prometheus/rules/file-inbox.yml
   - /etc/prometheus/rules/seed.yml
+  - /etc/prometheus/rules/billing.yml
+  - /etc/prometheus/rules/billing-collector-absent.yml
 
 alerting:
   alertmanagers:

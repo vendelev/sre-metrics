@@ -47,7 +47,7 @@ services:
             - .env
         environment:
             OTEL_SERVICE_NAME: ${BILLING_OTEL_SERVICE_NAME:-billing-metrics}
-            OTEL_RESOURCE_ATTRIBUTES: ${BILLING_OTEL_RESOURCE_ATTRIBUTES:-service.namespace=sptr,service.instance.id=billing-local-1,host.name=node-1,deployment.environment.name=development}
+            OTEL_RESOURCE_ATTRIBUTES: ${BILLING_OTEL_RESOURCE_ATTRIBUTES:?Укажите BILLING_OTEL_RESOURCE_ATTRIBUTES в .env}
         stop_grace_period: 15s
         depends_on:
             postgres:
