@@ -8,12 +8,11 @@ import (
 	"time"
 )
 
-// Config содержит настройки подключения и жизненного цикла сборщика.
+// Config содержит настройки подключения к базе и опроса.
 type Config struct {
-	DatabaseURL     string
-	PollInterval    time.Duration
-	QueryTimeout    time.Duration
-	ShutdownTimeout time.Duration
+	DatabaseURL  string
+	PollInterval time.Duration
+	QueryTimeout time.Duration
 }
 
 // Load читает и проверяет настройки окружения без раскрытия их значений в ошибках.
@@ -27,9 +26,6 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	if cfg.QueryTimeout, err = duration("BILLING_QUERY_TIMEOUT", 10*time.Second); err != nil {
-		return Config{}, err
-	}
-	if cfg.ShutdownTimeout, err = duration("BILLING_SHUTDOWN_TIMEOUT", 10*time.Second); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil

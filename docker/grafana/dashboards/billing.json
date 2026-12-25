@@ -2,12 +2,12 @@
   "id": null,
   "uid": "billing",
   "title": "Биллинг: печать чеков",
-  "description": "Количество задач печати и среднее время успешного выполнения за каждую завершённую минуту.",
+  "description": "Создание счетов, нагрузка на ККТ и время печати по минутам, размер очереди на момент опроса.",
   "tags": ["billing"],
   "timezone": "browser",
   "graphTooltip": 1,
   "schemaVersion": 39,
-  "version": 6,
+  "version": 8,
   "refresh": "30s",
   "time": {"from": "now-6h", "to": "now"},
   "panels": [
@@ -15,14 +15,15 @@
       "id": 1,
       "type": "timeseries",
       "title": "Печать чеков ККТ по минутам",
-      "description": "Создание и печать учитываются по отдельным отметкам времени. Пропуск означает отсутствие данных.",
+      "description": "«Создано», «Напечатано» и «Ошибка» показывают число событий за минуту, а «Ожидают печати» — размер очереди на момент опроса. Пропуск означает отсутствие данных.",
       "maxDataPoints": 10800,
       "gridPos": {"x": 0, "y": 0, "w": 24, "h": 10},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
         {"refId": "A", "expr": "last_over_time(billing_ccm_print_task_created_per_minute[1m])", "interval": "1m", "legendFormat": "Создано", "range": true},
         {"refId": "B", "expr": "last_over_time(billing_ccm_print_task_succeeded_per_minute[1m])", "interval": "1m", "legendFormat": "Напечатано", "range": true},
-        {"refId": "C", "expr": "last_over_time(billing_ccm_print_task_failed_per_minute[1m])", "interval": "1m", "legendFormat": "Ошибка", "range": true}
+        {"refId": "C", "expr": "last_over_time(billing_ccm_print_task_failed_per_minute[1m])", "interval": "1m", "legendFormat": "Ошибка", "range": true},
+        {"refId": "D", "expr": "last_over_time(billing_ccm_print_task_queue_depth[1m])", "interval": "1m", "legendFormat": "Ожидают печати", "range": true}
       ],
       "fieldConfig": {"defaults": {"unit": "none", "min": 0, "decimals": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": false}}, "overrides": []},
       "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}}
@@ -38,7 +39,35 @@
       "targets": [
         {"refId": "A", "expr": "last_over_time(billing_ccm_print_task_duration_per_minute_seconds[1m]) / (last_over_time(billing_ccm_print_task_succeeded_per_minute[1m]) > 0)", "interval": "1m", "legendFormat": "Среднее время", "range": true}
       ],
-      "fieldConfig": {"defaults": {"unit": "s", "min": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": false}}, "overrides": []},
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": true}}, "overrides": []},
+      "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}}
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Нагрузка на биллинг",
+      "description": "Созданные счета за минуту.",
+      "maxDataPoints": 10800,
+      "gridPos": {"x": 0, "y": 20, "w": 24, "h": 10},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "last_over_time(billing_bill_created_per_minute[1m])", "interval": "1m", "legendFormat": "Создано счетов", "range": true}
+      ],
+      "fieldConfig": {"defaults": {"unit": "none", "min": 0, "decimals": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": false}}, "overrides": []},
+      "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}}
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Максимум новых задач на одну ККТ за минуту",
+      "description": "Число новых задач у самой загруженной ККТ. Задачи без идентификатора ККТ исключены.",
+      "maxDataPoints": 10800,
+      "gridPos": {"x": 0, "y": 30, "w": 24, "h": 10},
+      "datasource": {"type": "prometheus", "uid": "prometheus"},
+      "targets": [
+        {"refId": "A", "expr": "last_over_time(billing_ccm_print_task_max_per_device_per_minute[1m])", "interval": "1m", "legendFormat": "Максимум задач на одну ККТ", "range": true}
+      ],
+      "fieldConfig": {"defaults": {"unit": "none", "min": 0, "decimals": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": false}}, "overrides": []},
       "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}}
     }
   ]

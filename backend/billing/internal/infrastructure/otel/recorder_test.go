@@ -16,66 +16,35 @@ func TestRecorderOTLPExport(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		if err := recorder.Shutdown(t.Context()); err != nil {
-			t.Error(err)
+		if shutdownErr := recorder.Shutdown(t.Context()); shutdownErr != nil {
+			t.Error(shutdownErr)
 		}
 	}()
 	start := time.Date(2026, 12, 20, 17, 27, 0, 0, time.UTC)
-	totals := []dResponse.Totals{
-		{Minute: start, Created: 5, Succeeded: 3, Failed: 1, DurationSeconds: 7.5},
-		{Minute: start.Add(time.Minute)},
-		{Minute: start.Add(2 * time.Minute), Succeeded: 2},
-	}
-	if err := recorder.Record(t.Context(), totals); err != nil {
+	count := dResponse.Series[int64]{Name: "billing.test.count", Unit: "{task}"}
+	count.Add(start, 5)
+	count.Add(start.Add(time.Minute), 0)
+	ratio := dResponse.Series[float64]{Name: "billing.test.ratio", Unit: "1"}
+	ratio.Add(start, 0.25)
+	err = recorder.Record(t.Context(), &dResponse.Metrics{
+		Integers: []dResponse.Series[int64]{count},
+		Floats:   []dResponse.Series[float64]{ratio},
+	})
+	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string][]int64{
-		"billing.ccm.print.task.created.per.minute":   {5, 0, 0},
-		"billing.ccm.print.task.succeeded.per.minute": {3, 0, 2},
-		"billing.ccm.print.task.failed.per.minute":    {1, 0, 0},
-	}
-	durationSeen := false
 	select {
 	case sample := <-receiver.Samples():
-		for _, resource := range sample.Request.ResourceMetrics {
-			for _, scope := range resource.ScopeMetrics {
-				for _, item := range scope.Metrics {
-					if item.Name == "billing.ccm.print.task.duration.per.minute" {
-						if item.Unit != "s" {
-							t.Fatalf("единица длительности: %q, ожидалось s", item.Unit)
-						}
-						points := item.GetGauge().GetDataPoints()
-						if len(points) != len(totals) {
-							t.Fatalf("неверное количество точек длительности: %d", len(points))
-						}
-						for i, point := range points {
-							if point.GetAsDouble() != totals[i].DurationSeconds ||
-								point.TimeUnixNano != uint64(totals[i].Minute.UnixNano()) {
-								t.Fatalf("неверная точка длительности: %v", point)
-							}
-						}
-						durationSeen = true
-						continue
-					}
-					values, ok := want[item.Name]
-					points := item.GetGauge().GetDataPoints()
-					if !ok || len(points) != len(values) {
-						t.Fatalf("неожиданная метрика: %v", item)
-					}
-					if item.Unit != "{task}" {
-						t.Fatalf("единица %s: %q, ожидалось {task}", item.Name, item.Unit)
-					}
-					for i, point := range points {
-						if point.GetAsInt() != values[i] || point.TimeUnixNano != uint64(totals[i].Minute.UnixNano()) {
-							t.Fatalf("неверная точка %s: %v", item.Name, point)
-						}
-					}
-					delete(want, item.Name)
-				}
-			}
+		metrics := sample.Request.ResourceMetrics[0].ScopeMetrics[0].Metrics
+		points := metrics[0].GetGauge().GetDataPoints()
+		if metrics[0].Name != count.Name || metrics[0].Unit != count.Unit || len(points) != 2 ||
+			points[0].GetAsInt() != 5 || points[1].GetAsInt() != 0 ||
+			points[1].TimeUnixNano != uint64(start.Add(time.Minute).UnixNano()) {
+			t.Fatalf("неверная целочисленная серия: %v", metrics[0])
 		}
-		if len(want) != 0 || !durationSeen {
-			t.Fatalf("нет метрик: %v", want)
+		points = metrics[1].GetGauge().GetDataPoints()
+		if metrics[1].Name != ratio.Name || len(points) != 1 || points[0].GetAsDouble() != 0.25 {
+			t.Fatalf("неверная дробная серия: %v", metrics[1])
 		}
 	case <-time.After(time.Second):
 		t.Fatal("OTLP-экспорт не получен")

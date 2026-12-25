@@ -10,7 +10,7 @@ func TestLoad(t *testing.T) {
 	t.Setenv("BILLING_DATABASE_URL", "postgres://example")
 	t.Setenv("BILLING_POLL_INTERVAL", "")
 	t.Setenv("BILLING_QUERY_TIMEOUT", "")
-	t.Setenv("BILLING_SHUTDOWN_TIMEOUT", "")
+	t.Setenv("BILLING_SHUTDOWN_TIMEOUT", "некорректное значение настройки приложения")
 	cfg, err := Load()
 	if err != nil || cfg.PollInterval != time.Minute || cfg.QueryTimeout != 10*time.Second {
 		t.Fatalf("настройки по умолчанию: %+v, %v", cfg, err)

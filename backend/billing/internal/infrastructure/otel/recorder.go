@@ -1,4 +1,4 @@
-// Package otel отправляет поминутные итоги печати через OTLP/HTTP.
+// Package otel отправляет метрики биллинга через OTLP/HTTP.
 package otel
 
 import (
@@ -13,7 +13,7 @@ import (
 	dResponse "github.com/vendelev/sre-metrics/billing/internal/domain/response"
 )
 
-// Recorder передаёт время начала минуты независимо от времени экспорта.
+// Recorder передаёт исходное время каждой точки независимо от времени экспорта.
 type Recorder struct {
 	exporter *otlpmetrichttp.Exporter
 }
@@ -28,52 +28,34 @@ func NewRecorder(ctx context.Context) (*Recorder, error) {
 }
 
 // Record отправляет серии одним запросом, включая нулевые значения.
-func (r *Recorder) Record(ctx context.Context, totals []dResponse.Totals) error {
-	const taskUnit = "{task}"
-
-	created := make([]metricdata.DataPoint[int64], len(totals))
-	succeeded := make([]metricdata.DataPoint[int64], len(totals))
-	duration := make([]metricdata.DataPoint[float64], len(totals))
-	failed := make([]metricdata.DataPoint[int64], len(totals))
-	for i, item := range totals {
-		created[i] = metricdata.DataPoint[int64]{Time: item.Minute, Value: item.Created}
-		succeeded[i] = metricdata.DataPoint[int64]{Time: item.Minute, Value: item.Succeeded}
-		duration[i] = metricdata.DataPoint[float64]{Time: item.Minute, Value: item.DurationSeconds}
-		failed[i] = metricdata.DataPoint[int64]{Time: item.Minute, Value: item.Failed}
+func (r *Recorder) Record(ctx context.Context, batch *dResponse.Metrics) error {
+	metrics := make([]metricdata.Metrics, 0, len(batch.Integers)+len(batch.Floats))
+	for _, series := range batch.Integers {
+		metrics = append(metrics, gauge(series))
+	}
+	for _, series := range batch.Floats {
+		metrics = append(metrics, gauge(series))
 	}
 	scope := metricdata.ScopeMetrics{
-		Scope: instrumentation.Scope{Name: "billing"},
-		Metrics: []metricdata.Metrics{
-			{
-				Name: "billing.ccm.print.task.created.per.minute",
-				Unit: taskUnit,
-				Data: metricdata.Gauge[int64]{DataPoints: created},
-			},
-			{
-				Name: "billing.ccm.print.task.succeeded.per.minute",
-				Unit: taskUnit,
-				Data: metricdata.Gauge[int64]{DataPoints: succeeded},
-			},
-			{
-				Name: "billing.ccm.print.task.duration.per.minute",
-				Unit: "s",
-				Data: metricdata.Gauge[float64]{DataPoints: duration},
-			},
-			{
-				Name: "billing.ccm.print.task.failed.per.minute",
-				Unit: taskUnit,
-				Data: metricdata.Gauge[int64]{DataPoints: failed},
-			},
-		},
+		Scope:   instrumentation.Scope{Name: "billing"},
+		Metrics: metrics,
 	}
 	data := metricdata.ResourceMetrics{
 		Resource:     resource.Default(),
 		ScopeMetrics: []metricdata.ScopeMetrics{scope},
 	}
 	if err := r.exporter.Export(ctx, &data); err != nil {
-		return fmt.Errorf("отправка итогов печати: %w", err)
+		return fmt.Errorf("отправка метрик биллинга: %w", err)
 	}
 	return nil
+}
+
+func gauge[T dResponse.Number](series dResponse.Series[T]) metricdata.Metrics {
+	points := make([]metricdata.DataPoint[T], len(series.Points))
+	for i, point := range series.Points {
+		points[i] = metricdata.DataPoint[T]{Time: point.Time, Value: point.Value}
+	}
+	return metricdata.Metrics{Name: series.Name, Unit: series.Unit, Data: metricdata.Gauge[T]{DataPoints: points}}
 }
 
 // Shutdown освобождает ресурсы экспортёра.

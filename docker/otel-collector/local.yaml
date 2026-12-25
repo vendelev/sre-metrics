@@ -3,18 +3,24 @@ processors:
     error_mode: propagate
     metric_conditions:
       - >-
+        metric.name == "billing.bill.created.per.minute" or
+        metric.name == "billing.ccm.print.task.max.per.device.per.minute" or
         metric.name == "billing.ccm.print.task.created.per.minute" or
         metric.name == "billing.ccm.print.task.succeeded.per.minute" or
         metric.name == "billing.ccm.print.task.failed.per.minute" or
-        metric.name == "billing.ccm.print.task.duration.per.minute"
+        metric.name == "billing.ccm.print.task.duration.per.minute" or
+        metric.name == "billing.ccm.print.task.queue.depth"
   filter/only_billing:
     error_mode: propagate
     metric_conditions:
       - >-
+        metric.name != "billing.bill.created.per.minute" and
+        metric.name != "billing.ccm.print.task.max.per.device.per.minute" and
         metric.name != "billing.ccm.print.task.created.per.minute" and
         metric.name != "billing.ccm.print.task.succeeded.per.minute" and
         metric.name != "billing.ccm.print.task.failed.per.minute" and
-        metric.name != "billing.ccm.print.task.duration.per.minute"
+        metric.name != "billing.ccm.print.task.duration.per.minute" and
+        metric.name != "billing.ccm.print.task.queue.depth"
 
   # Метки node/environment нужны правилам Prometheus и маршрутизации
   # алертов в Keep, а remote write resource-атрибуты в лейблы
@@ -66,7 +72,7 @@ service:
   pipelines:
     metrics:
       processors: [memory_limiter, filter/exclude_billing, resource/common, transform/login_labels, batch]
-    # Передаём точки с исходным временем минуты без повторного сбора через scrape.
+    # Передаём точки с исходным временем измерения без повторного сбора через scrape.
     metrics/billing:
       receivers: [otlp]
       processors: [memory_limiter, filter/only_billing, resource/common, transform/billing_labels]

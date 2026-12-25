@@ -3,7 +3,6 @@ package console
 
 import (
 	"context"
-	"log/slog"
 	"time"
 
 	aUsecase "github.com/vendelev/sre-metrics/billing/internal/application/usecase"
@@ -11,15 +10,14 @@ import (
 
 // Poller последовательно опрашивает базу до отмены контекста.
 type Poller struct {
-	collect  *aUsecase.Collect
-	interval time.Duration
-	timeout  time.Duration
-	logger   *slog.Logger
+	collector *aUsecase.Collector
+	interval  time.Duration
+	timeout   time.Duration
 }
 
 // NewPoller создаёт периодический опрос без запуска фоновой работы.
-func NewPoller(collect *aUsecase.Collect, interval, timeout time.Duration, logger *slog.Logger) *Poller {
-	return &Poller{collect: collect, interval: interval, timeout: timeout, logger: logger}
+func NewPoller(collector *aUsecase.Collector, interval, timeout time.Duration) *Poller {
+	return &Poller{collector: collector, interval: interval, timeout: timeout}
 }
 
 // Run выполняет первый опрос сразу и продолжает попытки после ошибок БД.
@@ -28,12 +26,11 @@ func (p *Poller) Run(ctx context.Context) {
 	defer ticker.Stop()
 	for {
 		queryCtx, cancel := context.WithTimeout(ctx, p.timeout)
-		err := p.collect.Run(queryCtx)
+
+		p.collector.Run(queryCtx)
+
 		cancel()
-		if err != nil && ctx.Err() == nil {
-			// Ошибка драйвера может содержать адрес подключения или секреты.
-			p.logger.Error("не удалось собрать или отправить поминутные итоги печати")
-		}
+
 		select {
 		case <-ctx.Done():
 			return

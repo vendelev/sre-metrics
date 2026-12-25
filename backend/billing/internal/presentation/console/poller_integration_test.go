@@ -3,6 +3,7 @@
 package console
 
 import (
+	"bytes"
 	"context"
 	"database/sql"
 	"log/slog"
@@ -14,6 +15,7 @@ import (
 
 	aQuery "github.com/vendelev/sre-metrics/billing/internal/application/query"
 	aUsecase "github.com/vendelev/sre-metrics/billing/internal/application/usecase"
+	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
 	iOtel "github.com/vendelev/sre-metrics/billing/internal/infrastructure/otel"
 	pkgClock "github.com/vendelev/sre-metrics/pkg/clock"
 	pkgOteltest "github.com/vendelev/sre-metrics/pkg/oteltest"
@@ -24,9 +26,11 @@ type signalWriter struct {
 }
 
 func (w signalWriter) Write(data []byte) (int, error) {
-	select {
-	case w.written <- struct{}{}:
-	default:
+	if bytes.Contains(data, []byte("чтение итогов задач печати:")) {
+		select {
+		case w.written <- struct{}{}:
+		default:
+		}
 	}
 	return len(data), nil
 }
@@ -61,12 +65,15 @@ func TestPollerRecoversFromDatabaseError(t *testing.T) {
 		}
 	}()
 	logs := make(chan struct{}, 1)
-	poller := NewPoller(
-		aUsecase.NewCollect(aQuery.NewTotals(db), recorder, pkgClock.RealTime{}),
-		20*time.Millisecond,
-		time.Second,
-		slog.New(slog.NewTextHandler(signalWriter{written: logs}, nil)),
+	logger := slog.New(slog.NewTextHandler(signalWriter{written: logs}, nil))
+	collector := aUsecase.NewCollector(
+		recorder,
+		pkgClock.RealTime{},
+		nil,
+		[]dContract.MinuteSource{aQuery.NewPrintTasks(db)},
+		logger,
 	)
+	poller := NewPoller(collector, 20*time.Millisecond, time.Second)
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() {

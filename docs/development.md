@@ -56,7 +56,7 @@ docker build -f docker/metrics/Dockerfile -t metrics-user-login:local .
 [`docker/postgres/migration.sql`](../docker/postgres/migration.sql):
 
 ```bash
-BILLING_TEST_DATABASE_URL='адрес отдельной тестовой БД' go -C backend test -race -tags=integration ./billing/...
+BILLING_TEST_DATABASE_URL='адрес отдельной тестовой БД' go -C backend test -race -tags=integration ./billing/... ./cmd/billing/...
 ```
 
 Тесты создают временные таблицы в собственных соединениях и не предназначены
