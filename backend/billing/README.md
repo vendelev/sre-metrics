@@ -51,8 +51,8 @@ Gauge с исходными отметками времени. Для минут
 Compose подставляет их в атрибуты сборщика и в [правило `BillingCollectorAbsent`](../../docker-compose.grafana.yml).
 После изменения пересоздайте контейнеры `billing-metrics` и `prometheus`.
 Используется общий `OTEL_EXPORTER_OTLP_METRICS_ENDPOINT`. Для сохранения времени точек
-[локальный Collector](../../docker/otel-collector/local.yaml) направляет эти метрики
-в Prometheus через Remote Write, исключая их из обычного scrape.
+[Collector направляет пакет в Remote Write по атрибуту ресурса](../../docker/otel-collector/README.md#маршрутизация-метрик).
+Там же описан порядок раздельного обновления `billing` и Collector.
 Сборка — `make build-billing`, запуск — по [инструкции](../../docs/development.md).
 
 ## Ограничения и дальнейшее чтение

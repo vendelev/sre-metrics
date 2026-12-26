@@ -49,6 +49,16 @@ PHP-сервисы `site` и `auth` получают Resource-атрибуты �
 должны быть доставлены в Loki и Tempo соответственно. После изменения provisioning
 источников примените конфигурацию командой `docker compose restart grafana`.
 
+## Маршрутизация метрик
+
+Обе ветки используют общий OTLP-вход. [Локальная конфигурация](local.yaml)
+направляет пакеты с булевым ресурсным атрибутом `sre_metrics.preserve_timestamps=true`
+только в Prometheus Remote Write, сохраняя исходные отметки времени. 
+Остальные метрики доступны через scrape. Имена рядов в фильтрах не перечисляются.
+
+В ветке Remote Write атрибуты `host.name` и `deployment.environment.name` попадают в метки `node` и `environment`. 
+Служебный атрибут удаляется после выбора ветки и не попадает в метки Prometheus.
+
 ## Контракт метрик входа
 
 Преобразование `UnderscoreEscapingWithSuffixes` закрепляет ожидаемые имена

@@ -1,31 +1,20 @@
 processors:
-  filter/exclude_billing:
+  filter/exclude_preserved_timestamps:
     error_mode: propagate
     metric_conditions:
-      - >-
-        metric.name == "billing.bill.created.per.minute" or
-        metric.name == "billing.ccm.print.task.max.per.device.per.minute" or
-        metric.name == "billing.ccm.print.task.created.per.minute" or
-        metric.name == "billing.ccm.print.task.succeeded.per.minute" or
-        metric.name == "billing.ccm.print.task.failed.per.minute" or
-        metric.name == "billing.ccm.print.task.duration.per.minute" or
-        metric.name == "billing.ccm.print.task.queue.depth"
-  filter/only_billing:
+      - 'resource.attributes["sre_metrics.preserve_timestamps"] == true'
+  filter/only_preserved_timestamps:
     error_mode: propagate
     metric_conditions:
-      - >-
-        metric.name != "billing.bill.created.per.minute" and
-        metric.name != "billing.ccm.print.task.max.per.device.per.minute" and
-        metric.name != "billing.ccm.print.task.created.per.minute" and
-        metric.name != "billing.ccm.print.task.succeeded.per.minute" and
-        metric.name != "billing.ccm.print.task.failed.per.minute" and
-        metric.name != "billing.ccm.print.task.duration.per.minute" and
-        metric.name != "billing.ccm.print.task.queue.depth"
+      - 'resource.attributes["sre_metrics.preserve_timestamps"] != true'
 
-  # Метки node/environment нужны правилам Prometheus и маршрутизации
-  # алертов в Keep, а remote write resource-атрибуты в лейблы
-  # не конвертирует, поэтому копируем их на точки сами.
-  transform/billing_labels:
+  resource/remove_routing_attribute:
+    attributes:
+      - key: sre_metrics.preserve_timestamps
+        action: delete
+
+  # Копируем на точки метки, необходимые правилам Prometheus и маршрутизации алертов в Keep.
+  transform/remote_write_labels:
     error_mode: propagate
     metric_statements:
       - context: datapoint
@@ -47,7 +36,7 @@ processors:
       - 'resource.attributes["process.executable.name"] == "traefik" and span.kind == SPAN_KIND_CLIENT and span.attributes["server.address"] == "/var/run/docker.sock"'
 
 exporters:
-  prometheus_remote_write/billing:
+  prometheus_remote_write:
     endpoint: http://prometheus:9090/api/v1/write
     remote_write_queue:
       enabled: false
@@ -71,12 +60,23 @@ exporters:
 service:
   pipelines:
     metrics:
-      processors: [memory_limiter, filter/exclude_billing, resource/common, transform/login_labels, batch]
+      processors:
+        - memory_limiter
+        - filter/exclude_preserved_timestamps
+        - resource/remove_routing_attribute
+        - resource/common
+        - transform/login_labels
+        - batch
     # Передаём точки с исходным временем измерения без повторного сбора через scrape.
-    metrics/billing:
+    metrics/remote_write:
       receivers: [otlp]
-      processors: [memory_limiter, filter/only_billing, resource/common, transform/billing_labels]
-      exporters: [prometheus_remote_write/billing]
+      processors:
+        - memory_limiter
+        - filter/only_preserved_timestamps
+        - resource/remove_routing_attribute
+        - resource/common
+        - transform/remote_write_labels
+      exporters: [prometheus_remote_write]
 
     traces:
       exporters: [spanmetrics]
