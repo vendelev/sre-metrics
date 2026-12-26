@@ -9,18 +9,18 @@ import (
 	pkgOtlpApi "github.com/vendelev/sre-metrics/pkg/otlpmetrics/api"
 )
 
-// PrintQueue читает текущую глубину очереди печати.
-type PrintQueue struct {
+// PrintTaskQueue читает текущую глубину очереди печати.
+type PrintTaskQueue struct {
 	db *sql.DB
 }
 
-// NewPrintQueue создаёт запрос на готовом пуле соединений.
-func NewPrintQueue(db *sql.DB) *PrintQueue {
-	return &PrintQueue{db: db}
+// NewPrintTaskQueue создаёт запрос на готовом пуле соединений.
+func NewPrintTaskQueue(db *sql.DB) *PrintTaskQueue {
+	return &PrintTaskQueue{db: db}
 }
 
 // Fetch возвращает одну точку с размером очереди на момент опроса.
-func (q *PrintQueue) Fetch(ctx context.Context, at time.Time) (pkgOtlpApi.Metrics, error) {
+func (q *PrintTaskQueue) Fetch(ctx context.Context, at time.Time) (pkgOtlpApi.Metrics, error) {
 	var depth int64
 	err := q.db.QueryRowContext(ctx, `
 		SELECT count(*)
@@ -33,7 +33,7 @@ func (q *PrintQueue) Fetch(ctx context.Context, at time.Time) (pkgOtlpApi.Metric
 		return pkgOtlpApi.Metrics{}, fmt.Errorf("чтение глубины очереди печати: %w", err)
 	}
 
-	queue := pkgOtlpApi.Series[int64]{Name: "billing.ccm.print.task.queue.depth", Unit: "{task}"}
+	queue := pkgOtlpApi.Series[int64]{Name: printTaskMetricPrefix + "queue.depth", Unit: printTaskUnit}
 	queue.Add(at, depth)
 	return pkgOtlpApi.Metrics{Integers: []pkgOtlpApi.Series[int64]{queue}}, nil
 }

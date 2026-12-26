@@ -60,7 +60,7 @@ final class CashControllerTest extends AppTestCase
         self::assertNotNull($row);
         self::assertSame('PRINT_CHECK', $row->ccm_task_type);
         self::assertSame('0', $row->ccm_task_status);
-        self::assertSame(1, $row->reference_ccm_id);
+        self::assertContains($row->reference_ccm_id, [1, 2]);
         self::assertNull($row->ccm_result_code);
         self::assertNull($row->completed);
         self::assertFalse($row->deleted);

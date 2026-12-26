@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
 	commonpb "go.opentelemetry.io/proto/otlp/common/v1"
 
 	pkgOteltest "github.com/vendelev/sre-metrics/pkg/oteltest"
@@ -34,6 +35,7 @@ func TestBatchExporterOTLP(t *testing.T) {
 	startNano, nextNano := uint64(start.UnixNano()), uint64(next.UnixNano())
 	count := pkgOtlpApi.Series[int64]{Name: "test.batch.count", Unit: "{task}"}
 	count.Add(start, 5)
+	count.Points[0].Attributes = attribute.NewSet(attribute.Int64("ccm_id", 1))
 	count.Add(next, 0)
 	ratio := pkgOtlpApi.Series[float64]{Name: "test.batch.ratio", Unit: "1"}
 	ratio.Add(start, 0.25)
@@ -85,6 +87,11 @@ func TestBatchExporterOTLP(t *testing.T) {
 		points[0].GetAsInt() != 5 || points[1].GetAsInt() != 0 ||
 		points[0].GetTimeUnixNano() != startNano || points[1].GetTimeUnixNano() != nextNano {
 		t.Fatalf("неверная целочисленная серия: %v", metrics[0])
+	}
+	attrs := points[0].GetAttributes()
+	if len(attrs) != 1 || attrs[0].GetKey() != "ccm_id" || attrs[0].GetValue().GetIntValue() != 1 ||
+		len(points[1].GetAttributes()) != 0 {
+		t.Fatalf("неверные атрибуты точек: %v", points)
 	}
 	points = metrics[1].GetGauge().GetDataPoints()
 	if metrics[1].GetName() != ratio.Name || metrics[1].GetUnit() != ratio.Unit || len(points) != 1 ||

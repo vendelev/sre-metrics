@@ -50,9 +50,18 @@ func Provide(ctx context.Context, container *dig.Container) error {
 				return openResources(ctx, cfg, logger)
 			},
 		),
-		container.Provide(aQuery.NewPrintTasks, dig.As(new(pkgMetricpoll.MinuteSource)), dig.Group("minute-sources")),
+		container.Provide(
+			aQuery.NewPrintTaskCreations,
+			dig.As(new(pkgMetricpoll.MinuteSource)),
+			dig.Group("minute-sources"),
+		),
+		container.Provide(
+			aQuery.NewPrintTaskCompletions,
+			dig.As(new(pkgMetricpoll.MinuteSource)),
+			dig.Group("minute-sources"),
+		),
 		container.Provide(aQuery.NewBills, dig.As(new(pkgMetricpoll.MinuteSource)), dig.Group("minute-sources")),
-		container.Provide(aQuery.NewPrintQueue, dig.As(new(pkgMetricpoll.Snapshot)), dig.Group("snapshot")),
+		container.Provide(aQuery.NewPrintTaskQueue, dig.As(new(pkgMetricpoll.Snapshot)), dig.Group("snapshot")),
 		container.Provide(newCollector),
 		container.Provide(newPoller),
 		container.Provide(newApp),

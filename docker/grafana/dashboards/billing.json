@@ -7,7 +7,7 @@
   "timezone": "browser",
   "graphTooltip": 1,
   "schemaVersion": 39,
-  "version": 8,
+  "version": 10,
   "refresh": "30s",
   "time": {"from": "now-6h", "to": "now"},
   "panels": [
@@ -59,13 +59,13 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Максимум новых задач на одну ККТ за минуту",
-      "description": "Число новых задач у самой загруженной ККТ. Задачи без идентификатора ККТ исключены.",
+      "title": "Новые задачи печати по ККТ",
+      "description": "Число задач за минуту создания для ККТ с задачами за последние 24 часа. Если новых задач не было, показывается ноль.",
       "maxDataPoints": 10800,
       "gridPos": {"x": 0, "y": 30, "w": 24, "h": 10},
       "datasource": {"type": "prometheus", "uid": "prometheus"},
       "targets": [
-        {"refId": "A", "expr": "last_over_time(billing_ccm_print_task_max_per_device_per_minute[1m])", "interval": "1m", "legendFormat": "Максимум задач на одну ККТ", "range": true}
+        {"refId": "A", "expr": "last_over_time(billing_ccm_print_task_created_by_device_per_minute[1m])", "interval": "1m", "legendFormat": "ККТ {{ccm_id}}", "range": true}
       ],
       "fieldConfig": {"defaults": {"unit": "none", "min": 0, "decimals": 0, "noValue": "Нет данных", "custom": {"axisWidth": 80, "drawStyle": "line", "showPoints": "auto", "spanNulls": false}}, "overrides": []},
       "options": {"tooltip": {"mode": "multi"}, "legend": {"displayMode": "list", "placement": "bottom"}}

@@ -11,7 +11,7 @@ use Throwable;
 
 final readonly class SendCashReceiptCommand
 {
-    private const int TEST_CCM_ID = 1;
+    private const array TEST_CCM_IDS = [1, 2];
 
     public function __construct(private DatabaseManager $database)
     {
@@ -35,7 +35,7 @@ final readonly class SendCashReceiptCommand
                 'ccm_task_type' => CashTask::TYPE_PRINT_CHECK,
                 'ccm_task_status' => CashTask::STATUS_NEW,
                 'ccm_result_code' => null,
-                'reference_ccm_id' => self::TEST_CCM_ID,
+                'reference_ccm_id' => self::TEST_CCM_IDS[random_int(0, count(self::TEST_CCM_IDS) - 1)],
                 'completed' => null,
                 'created' => $created,
                 'deleted' => false,

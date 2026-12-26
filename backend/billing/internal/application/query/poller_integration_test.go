@@ -25,7 +25,7 @@ type signalWriter struct {
 }
 
 func (w signalWriter) Write(data []byte) (int, error) {
-	if bytes.Contains(data, []byte("чтение итогов задач печати:")) {
+	if bytes.Contains(data, []byte("чтение новых задач печати:")) {
 		select {
 		case w.written <- struct{}{}:
 		default:
@@ -69,7 +69,7 @@ func TestPollerRecoversFromDatabaseError(t *testing.T) {
 		recorder.Export,
 		pkgClock.RealTime{},
 		nil,
-		[]pkgMetricpoll.MinuteSource{aQuery.NewPrintTasks(db)},
+		[]pkgMetricpoll.MinuteSource{aQuery.NewPrintTaskCreations(db), aQuery.NewPrintTaskCompletions(db)},
 		logger,
 	)
 	poller := pkgMetricpoll.NewPoller(collector, 20*time.Millisecond, time.Second)

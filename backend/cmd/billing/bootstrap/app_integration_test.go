@@ -47,7 +47,6 @@ func TestRunWithPostgresAndOTLP(t *testing.T) {
 			}
 			if got["billing.ccm.print.task.created.per.minute"] &&
 				got["billing.ccm.print.task.succeeded.per.minute"] &&
-				got["billing.ccm.print.task.max.per.device.per.minute"] &&
 				got["billing.ccm.print.task.queue.depth"] &&
 				got["billing.bill.created.per.minute"] {
 				cancel()

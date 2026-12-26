@@ -65,8 +65,12 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 	collect := pkgMetricpoll.NewCollector(
 		recorder.Export,
 		clock,
-		[]pkgMetricpoll.Snapshot{aQuery.NewPrintQueue(db)},
-		[]pkgMetricpoll.MinuteSource{aQuery.NewPrintTasks(db), aQuery.NewBills(db)},
+		[]pkgMetricpoll.Snapshot{aQuery.NewPrintTaskQueue(db)},
+		[]pkgMetricpoll.MinuteSource{
+			aQuery.NewPrintTaskCreations(db),
+			aQuery.NewPrintTaskCompletions(db),
+			aQuery.NewBills(db),
+		},
 		logger,
 	)
 	readMetrics := func() map[string]*metricspb.Metric {
@@ -89,6 +93,8 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 	const queue = "billing.ccm.print.task.queue.depth"
 	const bills = "billing.bill.created.per.minute"
 	const created = "billing.ccm.print.task.created.per.minute"
+	const createdByDevice = "billing.ccm.print.task.created.by.device.per.minute"
+	const succeeded = "billing.ccm.print.task.succeeded.per.minute"
 	checkQueue := func(metric *metricspb.Metric, want int64) {
 		t.Helper()
 		points := metric.GetGauge().GetDataPoints()
@@ -102,7 +108,7 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 		t.Fatalf("ожидалась ошибка чтения счетов в логе: %s", logs.String())
 	}
 	metrics := readMetrics()
-	if len(metrics) != 6 || metrics[created] == nil || metrics[bills] != nil {
+	if len(metrics) != 5 || metrics[created] == nil || metrics[bills] != nil {
 		t.Fatalf("ожидались только метрики печати и очереди: %v", metrics)
 	}
 	checkQueue(metrics[queue], 0)
@@ -113,9 +119,9 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 		INSERT INTO cash_control_machine_task (ccm_task_type, ccm_task_status, created, reference_ccm_id, deleted)
 		VALUES ('PRINT_CHECK', '0', $1, 1, false),
 		       ('PRINT_CHECK', '0', $1, 2, false),
-		       ('PRINT_CHECK', '0', $1, NULL, false),
+		       ('PRINT_CHECK', '0', $1, 1, false),
 		       ('PRINT_CHECK', '0', $1, 1, true),
-		       ('PRINT_CHECK', '2', $1, 1, false),
+		       ('PRINT_CHECK', '2', $1, 3, false),
 		       ('OTHER', '0', $1, 1, false)
 	`, start.Add(-time.Hour)); err != nil {
 		t.Fatal(err)
@@ -127,8 +133,8 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 		t.Fatalf("неожиданная ошибка опроса: %s", logs.String())
 	}
 	metrics = readMetrics()
-	if len(metrics) != 7 || metrics[bills] == nil {
-		t.Fatalf("ожидались все серии: %v", metrics)
+	if len(metrics) != 7 || metrics[bills] == nil || metrics[createdByDevice] == nil {
+		t.Fatalf("ожидались общие серии, разбивка по ККТ и очередь: %v", metrics)
 	}
 	checkQueue(metrics[queue], 3)
 	for name, metric := range metrics {
@@ -136,6 +142,17 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 			continue
 		}
 		points := metric.GetGauge().GetDataPoints()
+		if name == createdByDevice {
+			if len(points) != 3 {
+				t.Fatalf("ожидались точки трёх ККТ: %v", points)
+			}
+			for _, point := range points {
+				if point.GetAsInt() != 0 || point.TimeUnixNano != uint64(start.Add(time.Minute).UnixNano()) {
+					t.Fatalf("ожидался ноль за следующую минуту: %v", point)
+				}
+			}
+			continue
+		}
 		if name == bills {
 			if len(points) != 2 || points[0].TimeUnixNano != uint64(start.UnixNano()) {
 				t.Fatalf("не восстановлена пропущенная минута счетов: %v", points)
@@ -161,6 +178,53 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 	}
 	checkQueue(metrics[queue], 2)
 
+	missed := start.Add(2 * time.Minute)
+	_, err = db.ExecContext(ctx, `
+		INSERT INTO cash_control_machine_task
+		(ccm_task_type, ccm_task_status, ccm_result_code, created, completed, reference_ccm_id)
+		VALUES ('PRINT_CHECK', '2', 0, $1, $1, 37)`, missed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Переименование колонки во временной таблице ломает только чтение итогов выполнения.
+	_, err = db.ExecContext(
+		ctx,
+		`ALTER TABLE pg_temp.cash_control_machine_task RENAME COLUMN completed TO hidden_completed`,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock.now = missed.Add(time.Minute)
+	collect.Run(ctx)
+	metrics = readMetrics()
+	if !strings.Contains(logs.String(), "чтение итогов выполнения задач печати:") ||
+		len(metrics) != 4 || metrics[bills] == nil || metrics[queue] == nil || metrics[createdByDevice] == nil {
+		t.Fatalf("ожидался экспорт без итогов выполнения: %v; лог: %s", metrics, logs.String())
+	}
+	createdPoints := metrics[created].GetGauge().GetDataPoints()
+	if len(createdPoints) != 1 || createdPoints[0].GetAsInt() != 1 ||
+		createdPoints[0].TimeUnixNano != uint64(missed.UnixNano()) {
+		t.Fatalf("ожидалась новая задача за %s: %v", missed, createdPoints)
+	}
+
+	_, err = db.ExecContext(
+		ctx,
+		`ALTER TABLE pg_temp.cash_control_machine_task RENAME COLUMN hidden_completed TO completed`,
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	logs.Reset()
+	collect.Run(ctx)
+	metrics = readMetrics()
+	printed := metrics[succeeded].GetGauge().GetDataPoints()
+	if len(printed) != 1 || printed[0].GetAsInt() != 1 || printed[0].TimeUnixNano != uint64(missed.UnixNano()) {
+		t.Fatalf("ожидалось восстановление итогов за %s: %v", missed, printed)
+	}
+	if metrics[created] != nil || metrics[createdByDevice] != nil {
+		t.Fatalf("повторно экспортированы новые задачи за %s: %v", missed, metrics)
+	}
+
 	// Убираем из временной таблицы колонку, которую использует только запрос очереди.
 	if _, err := db.ExecContext(ctx, `ALTER TABLE cash_control_machine_task DROP COLUMN deleted`); err != nil {
 		t.Fatal(err)
@@ -171,7 +235,7 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 		t.Fatalf("ожидалась ошибка чтения очереди в логе: %s", logs.String())
 	}
 	metrics = readMetrics()
-	if len(metrics) != 6 || metrics[bills] == nil || metrics[queue] != nil {
+	if len(metrics) != 6 || metrics[bills] == nil || metrics[created] == nil || metrics[queue] != nil {
 		t.Fatalf("при ошибке чтения очереди ожидались только поминутные серии: %v", metrics)
 	}
 }

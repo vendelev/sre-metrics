@@ -63,7 +63,7 @@ func (e *BatchExporter) Export(ctx context.Context, batch *pkgApi.Metrics) error
 func gauge[T pkgApi.Number](series pkgApi.Series[T]) metricdata.Metrics {
 	points := make([]metricdata.DataPoint[T], len(series.Points))
 	for i, point := range series.Points {
-		points[i] = metricdata.DataPoint[T]{Time: point.Time, Value: point.Value}
+		points[i] = metricdata.DataPoint[T]{Time: point.Time, Value: point.Value, Attributes: point.Attributes}
 	}
 	return metricdata.Metrics{Name: series.Name, Unit: series.Unit, Data: metricdata.Gauge[T]{DataPoints: points}}
 }

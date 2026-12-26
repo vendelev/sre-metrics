@@ -1,6 +1,10 @@
 package api
 
-import "time"
+import (
+	"time"
+
+	"go.opentelemetry.io/otel/attribute"
+)
 
 // Metrics объединяет серии метрик в один пакет.
 type Metrics struct {
@@ -20,10 +24,11 @@ type Series[T Number] struct {
 	Points []Point[T]
 }
 
-// Point привязывает значение ко времени измерения.
+// Point содержит значение, время измерения и необязательные атрибуты.
 type Point[T Number] struct {
-	Time  time.Time
-	Value T
+	Time       time.Time
+	Value      T
+	Attributes attribute.Set
 }
 
 // Add добавляет очередную точку серии.
