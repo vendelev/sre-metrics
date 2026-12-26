@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	dResponse "github.com/vendelev/sre-metrics/billing/internal/domain/response"
+	pkgOtlpApi "github.com/vendelev/sre-metrics/pkg/otlpmetrics/api"
 )
 
 // Bills считает созданные счета независимо от оплаты.
@@ -20,7 +20,7 @@ func NewBills(db *sql.DB) *Bills {
 }
 
 // Fetch возвращает число неудалённых счетов за каждую минуту [from, to).
-func (q *Bills) Fetch(ctx context.Context, from, to time.Time) (dResponse.Metrics, error) {
+func (q *Bills) Fetch(ctx context.Context, from, to time.Time) (pkgOtlpApi.Metrics, error) {
 	rows, err := q.db.QueryContext(ctx, `
 		WITH bills AS (
 			SELECT date_trunc('minute', created) AS minute, count(*) AS total
@@ -34,21 +34,21 @@ func (q *Bills) Fetch(ctx context.Context, from, to time.Time) (dResponse.Metric
 		ORDER BY minutes.minute
 	`, from, to)
 	if err != nil {
-		return dResponse.Metrics{}, fmt.Errorf("чтение счетов: %w", err)
+		return pkgOtlpApi.Metrics{}, fmt.Errorf("чтение счетов: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
-	created := dResponse.Series[int64]{Name: "billing.bill.created.per.minute", Unit: "{bill}"}
+	created := pkgOtlpApi.Series[int64]{Name: "billing.bill.created.per.minute", Unit: "{bill}"}
 	for rows.Next() {
 		var minute time.Time
 		var total int64
 		if err := rows.Scan(&minute, &total); err != nil {
-			return dResponse.Metrics{}, fmt.Errorf("чтение числа счетов за минуту: %w", err)
+			return pkgOtlpApi.Metrics{}, fmt.Errorf("чтение числа счетов за минуту: %w", err)
 		}
 		created.Add(minute, total)
 	}
 	if err := rows.Err(); err != nil {
-		return dResponse.Metrics{}, fmt.Errorf("получение поминутных итогов по счетам: %w", err)
+		return pkgOtlpApi.Metrics{}, fmt.Errorf("получение поминутных итогов по счетам: %w", err)
 	}
-	return dResponse.Metrics{Integers: []dResponse.Series[int64]{created}}, nil
+	return pkgOtlpApi.Metrics{Integers: []pkgOtlpApi.Series[int64]{created}}, nil
 }

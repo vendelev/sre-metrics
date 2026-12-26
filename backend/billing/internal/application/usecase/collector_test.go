@@ -8,7 +8,7 @@ import (
 	"time"
 
 	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
-	dResponse "github.com/vendelev/sre-metrics/billing/internal/domain/response"
+	pkgOtlpApi "github.com/vendelev/sre-metrics/pkg/otlpmetrics/api"
 )
 
 // Синхронизация через канал проверяет одновременный запуск без зависимости от скорости БД.
@@ -17,29 +17,31 @@ type pairedSource struct {
 	peer chan struct{}
 }
 
-func (s pairedSource) Fetch(ctx context.Context, from, to time.Time) (dResponse.Metrics, error) {
+func (s pairedSource) Fetch(ctx context.Context, from, to time.Time) (pkgOtlpApi.Metrics, error) {
 	select {
 	case s.peer <- struct{}{}:
 	case <-s.peer:
 	case <-ctx.Done():
-		return dResponse.Metrics{}, ctx.Err()
+		return pkgOtlpApi.Metrics{}, ctx.Err()
 	}
-	series := dResponse.Series[float64]{Name: s.name}
+	series := pkgOtlpApi.Series[float64]{Name: s.name}
 	for minute := from; minute.Before(to); minute = minute.Add(time.Minute) {
 		series.Add(minute, 0.5)
 	}
-	return dResponse.Metrics{Floats: []dResponse.Series[float64]{series}}, nil
+	return pkgOtlpApi.Metrics{Floats: []pkgOtlpApi.Series[float64]{series}}, nil
 }
 
 // Отказ без сетевых повторов позволяет проверить границы следующего опроса.
 type failingRecorder struct {
-	batch dResponse.Metrics
+	batch pkgOtlpApi.Metrics
 }
 
-func (r *failingRecorder) Record(_ context.Context, batch *dResponse.Metrics) error {
+func (r *failingRecorder) Export(_ context.Context, batch *pkgOtlpApi.Metrics) error {
 	r.batch = *batch
 	return errors.New("ошибка отправки")
 }
+
+func (*failingRecorder) Shutdown(context.Context) error { return nil }
 
 type testClock struct{ now time.Time }
 

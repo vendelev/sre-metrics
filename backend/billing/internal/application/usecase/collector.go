@@ -8,15 +8,15 @@ import (
 	"time"
 
 	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
-	dResponse "github.com/vendelev/sre-metrics/billing/internal/domain/response"
 	pkgClock "github.com/vendelev/sre-metrics/pkg/clock"
+	pkgOtlpApi "github.com/vendelev/sre-metrics/pkg/otlpmetrics/api"
 )
 
 // Collector передаёт регистратору только успешно прочитанные итоги.
 type Collector struct {
 	minuteSources []minuteSource
 	snapshots     []dContract.Snapshot
-	recorder      dContract.Recorder
+	exporter      pkgOtlpApi.BatchExporter
 	clock         pkgClock.Clock
 	logger        *slog.Logger
 }
@@ -28,7 +28,7 @@ type minuteSource struct {
 
 // NewCollector связывает источники с общим регистратором метрик.
 func NewCollector(
-	recorder dContract.Recorder,
+	exporter pkgOtlpApi.BatchExporter,
 	clock pkgClock.Clock,
 	snapshots []dContract.Snapshot,
 	mSource []dContract.MinuteSource,
@@ -38,7 +38,7 @@ func NewCollector(
 	for i, query := range mSource {
 		sources[i].query = query
 	}
-	return &Collector{minuteSources: sources, snapshots: snapshots, recorder: recorder, clock: clock, logger: logger}
+	return &Collector{minuteSources: sources, snapshots: snapshots, exporter: exporter, clock: clock, logger: logger}
 }
 
 // Run параллельно читает завершённые минуты и текущие значения. Опросы запускаются последовательно.
@@ -53,10 +53,9 @@ func (c *Collector) Run(ctx context.Context) {
 		defer cancel()
 	}
 
-	queueIndex := len(c.minuteSources) + len(c.snapshots)
-	errs := make([]error, queueIndex)
+	errs := make([]error, len(c.minuteSources))
 
-	var metrics dResponse.Metrics
+	var metrics pkgOtlpApi.Metrics
 	var batchMu sync.Mutex
 	var wg sync.WaitGroup
 	for iMS := range c.minuteSources {
@@ -99,7 +98,7 @@ func (c *Collector) Run(ctx context.Context) {
 		return
 	}
 
-	err := c.recorder.Record(ctx, &metrics)
+	err := c.exporter.Export(ctx, &metrics)
 	if err != nil {
 		c.logger.Error(err.Error())
 		return
@@ -112,7 +111,7 @@ func (c *Collector) Run(ctx context.Context) {
 	}
 }
 
-func addItem(mu *sync.Mutex, metrics *dResponse.Metrics, result dResponse.Metrics) {
+func addItem(mu *sync.Mutex, metrics *pkgOtlpApi.Metrics, result pkgOtlpApi.Metrics) {
 	mu.Lock()
 	metrics.Integers = append(metrics.Integers, result.Integers...)
 	metrics.Floats = append(metrics.Floats, result.Floats...)

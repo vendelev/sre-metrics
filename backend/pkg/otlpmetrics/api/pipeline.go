@@ -1,4 +1,3 @@
-// Package api определяет контракт жизненного цикла OTLP pipeline метрик.
 package api
 
 import (

@@ -5,19 +5,14 @@ import (
 	"context"
 	"time"
 
-	dResponse "github.com/vendelev/sre-metrics/billing/internal/domain/response"
+	pkgOtlpApi "github.com/vendelev/sre-metrics/pkg/otlpmetrics/api"
 )
 
 // MinuteSource возвращает серии за все завершённые минуты диапазона [from, to), включая пустые.
 type MinuteSource interface {
-	Fetch(ctx context.Context, from, to time.Time) (dResponse.Metrics, error)
+	Fetch(ctx context.Context, from, to time.Time) (pkgOtlpApi.Metrics, error)
 }
 
 type Snapshot interface {
-	Fetch(ctx context.Context, at time.Time) (dResponse.Metrics, error)
-}
-
-// Recorder отправляет серии всех успешно опрошенных источников одним пакетом.
-type Recorder interface {
-	Record(context.Context, *dResponse.Metrics) error
+	Fetch(ctx context.Context, at time.Time) (pkgOtlpApi.Metrics, error)
 }

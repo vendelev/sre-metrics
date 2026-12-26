@@ -16,9 +16,9 @@ import (
 	aQuery "github.com/vendelev/sre-metrics/billing/internal/application/query"
 	aUsecase "github.com/vendelev/sre-metrics/billing/internal/application/usecase"
 	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
-	iOtel "github.com/vendelev/sre-metrics/billing/internal/infrastructure/otel"
 	pkgClock "github.com/vendelev/sre-metrics/pkg/clock"
 	pkgOteltest "github.com/vendelev/sre-metrics/pkg/oteltest"
+	pkgOtlpBootstrap "github.com/vendelev/sre-metrics/pkg/otlpmetrics/bootstrap"
 )
 
 type signalWriter struct {
@@ -55,7 +55,7 @@ func TestPollerRecoversFromDatabaseError(t *testing.T) {
 	}
 	receiver := pkgOteltest.NewReceiver(t)
 	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", receiver.URL())
-	recorder, err := iOtel.NewRecorder(t.Context())
+	recorder, err := pkgOtlpBootstrap.NewBatchExporter(t.Context(), "billing")
 	if err != nil {
 		t.Fatal(err)
 	}

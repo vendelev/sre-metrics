@@ -1,5 +1,4 @@
-// Package response содержит серии метрик биллинга.
-package response
+package api
 
 import "time"
 

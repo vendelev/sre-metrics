@@ -16,8 +16,8 @@ import (
 
 	aQuery "github.com/vendelev/sre-metrics/billing/internal/application/query"
 	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
-	iOtel "github.com/vendelev/sre-metrics/billing/internal/infrastructure/otel"
 	pkgOteltest "github.com/vendelev/sre-metrics/pkg/oteltest"
+	pkgOtlpBootstrap "github.com/vendelev/sre-metrics/pkg/otlpmetrics/bootstrap"
 )
 
 func TestCollectClosedMinutesAndQueue(t *testing.T) {
@@ -41,7 +41,7 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 	}
 	receiver := pkgOteltest.NewReceiver(t)
 	t.Setenv("OTEL_EXPORTER_OTLP_METRICS_ENDPOINT", receiver.URL())
-	recorder, err := iOtel.NewRecorder(ctx)
+	recorder, err := pkgOtlpBootstrap.NewBatchExporter(ctx, "billing")
 	if err != nil {
 		t.Fatal(err)
 	}

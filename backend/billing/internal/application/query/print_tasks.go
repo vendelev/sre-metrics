@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"time"
 
-	dResponse "github.com/vendelev/sre-metrics/billing/internal/domain/response"
+	pkgOtlpApi "github.com/vendelev/sre-metrics/pkg/otlpmetrics/api"
 )
 
 // PrintTasks читает итоги создания и выполнения задач печати.
@@ -21,7 +21,7 @@ func NewPrintTasks(db *sql.DB) *PrintTasks {
 }
 
 // Fetch возвращает все минуты [from, to), включая пустые и строки с признаком удаления.
-func (q *PrintTasks) Fetch(ctx context.Context, from, to time.Time) (dResponse.Metrics, error) {
+func (q *PrintTasks) Fetch(ctx context.Context, from, to time.Time) (pkgOtlpApi.Metrics, error) {
 	rows, err := q.db.QueryContext(ctx, `
 		WITH tasks AS (
 			SELECT created, completed, ccm_task_status, ccm_result_code, reference_ccm_id
@@ -61,22 +61,22 @@ func (q *PrintTasks) Fetch(ctx context.Context, from, to time.Time) (dResponse.M
 		ORDER BY minutes.minute
 	`, from, to)
 	if err != nil {
-		return dResponse.Metrics{}, fmt.Errorf("чтение итогов задач печати: %w", err)
+		return pkgOtlpApi.Metrics{}, fmt.Errorf("чтение итогов задач печати: %w", err)
 	}
 	// После полного обхода ошибку закрытия возвращает rows.Err().
 	defer func() { _ = rows.Close() }()
 	const prefix = "billing.ccm.print.task."
 	const taskUnit = "{task}"
-	created := dResponse.Series[int64]{Name: prefix + "created.per.minute", Unit: taskUnit}
-	succeeded := dResponse.Series[int64]{Name: prefix + "succeeded.per.minute", Unit: taskUnit}
-	failed := dResponse.Series[int64]{Name: prefix + "failed.per.minute", Unit: taskUnit}
-	maxPerDevice := dResponse.Series[int64]{Name: prefix + "max.per.device.per.minute", Unit: taskUnit}
-	duration := dResponse.Series[int64]{Name: prefix + "duration.per.minute", Unit: "s"}
+	created := pkgOtlpApi.Series[int64]{Name: prefix + "created.per.minute", Unit: taskUnit}
+	succeeded := pkgOtlpApi.Series[int64]{Name: prefix + "succeeded.per.minute", Unit: taskUnit}
+	failed := pkgOtlpApi.Series[int64]{Name: prefix + "failed.per.minute", Unit: taskUnit}
+	maxPerDevice := pkgOtlpApi.Series[int64]{Name: prefix + "max.per.device.per.minute", Unit: taskUnit}
+	duration := pkgOtlpApi.Series[int64]{Name: prefix + "duration.per.minute", Unit: "s"}
 	for rows.Next() {
 		var minute time.Time
 		var total, printed, seconds, errors, peak int64
 		if err := rows.Scan(&minute, &total, &printed, &seconds, &errors, &peak); err != nil {
-			return dResponse.Metrics{}, fmt.Errorf("чтение итогов печати за минуту: %w", err)
+			return pkgOtlpApi.Metrics{}, fmt.Errorf("чтение итогов печати за минуту: %w", err)
 		}
 		created.Add(minute, total)
 		succeeded.Add(minute, printed)
@@ -85,9 +85,9 @@ func (q *PrintTasks) Fetch(ctx context.Context, from, to time.Time) (dResponse.M
 		duration.Add(minute, seconds)
 	}
 	if err := rows.Err(); err != nil {
-		return dResponse.Metrics{}, fmt.Errorf("получение поминутных итогов печати: %w", err)
+		return pkgOtlpApi.Metrics{}, fmt.Errorf("получение поминутных итогов печати: %w", err)
 	}
-	return dResponse.Metrics{
-		Integers: []dResponse.Series[int64]{created, succeeded, failed, maxPerDevice, duration},
+	return pkgOtlpApi.Metrics{
+		Integers: []pkgOtlpApi.Series[int64]{created, succeeded, failed, maxPerDevice, duration},
 	}, nil
 }

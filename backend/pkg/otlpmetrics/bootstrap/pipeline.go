@@ -1,4 +1,3 @@
-// Package bootstrap собирает OTLP pipeline метрик без запуска ресурсов.
 package bootstrap
 
 import (
