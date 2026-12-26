@@ -1,4 +1,4 @@
-package usecase
+package metricpoll_test
 
 import (
 	"context"
@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
+	pkgMetricpoll "github.com/vendelev/sre-metrics/pkg/metricpoll"
 	pkgOtlpApi "github.com/vendelev/sre-metrics/pkg/otlpmetrics/api"
 )
 
@@ -31,18 +31,6 @@ func (s pairedSource) Fetch(ctx context.Context, from, to time.Time) (pkgOtlpApi
 	return pkgOtlpApi.Metrics{Floats: []pkgOtlpApi.Series[float64]{series}}, nil
 }
 
-// Отказ без сетевых повторов позволяет проверить границы следующего опроса.
-type failingRecorder struct {
-	batch pkgOtlpApi.Metrics
-}
-
-func (r *failingRecorder) Export(_ context.Context, batch *pkgOtlpApi.Metrics) error {
-	r.batch = *batch
-	return errors.New("ошибка отправки")
-}
-
-func (*failingRecorder) Shutdown(context.Context) error { return nil }
-
 type testClock struct{ now time.Time }
 
 func (c *testClock) Now() time.Time { return c.now }
@@ -50,13 +38,18 @@ func (c *testClock) Now() time.Time { return c.now }
 func TestCollectRetriesFailedBatch(t *testing.T) {
 	clock := &testClock{now: time.Now().UTC().Truncate(time.Minute)}
 	peer := make(chan struct{})
-	recorder := &failingRecorder{}
+	var batch pkgOtlpApi.Metrics
+	// Отказ без сетевых повторов позволяет проверить границы следующего опроса.
+	export := func(_ context.Context, metrics *pkgOtlpApi.Metrics) error {
+		batch = *metrics
+		return errors.New("ошибка отправки")
+	}
 	logger := slog.New(slog.DiscardHandler)
-	collect := NewCollector(
-		recorder,
+	collect := pkgMetricpoll.NewCollector(
+		export,
 		clock,
 		nil,
-		[]dContract.MinuteSource{
+		[]pkgMetricpoll.MinuteSource{
 			pairedSource{name: "a", peer: peer},
 			pairedSource{name: "b", peer: peer},
 		},
@@ -66,7 +59,7 @@ func TestCollectRetriesFailedBatch(t *testing.T) {
 	defer cancel()
 	for minutes := 1; minutes <= 2; minutes++ {
 		collect.Run(ctx)
-		series := recorder.batch.Floats
+		series := batch.Floats
 		if len(series) != 2 || len(series[0].Points) != minutes || len(series[1].Points) != minutes {
 			t.Fatalf("ожидались обе серии за %d мин.: %v", minutes, series)
 		}

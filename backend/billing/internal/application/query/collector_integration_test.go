@@ -1,6 +1,6 @@
 //go:build integration
 
-package usecase
+package query_test
 
 import (
 	"bytes"
@@ -15,10 +15,14 @@ import (
 	metricspb "go.opentelemetry.io/proto/otlp/metrics/v1"
 
 	aQuery "github.com/vendelev/sre-metrics/billing/internal/application/query"
-	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
+	pkgMetricpoll "github.com/vendelev/sre-metrics/pkg/metricpoll"
 	pkgOteltest "github.com/vendelev/sre-metrics/pkg/oteltest"
 	pkgOtlpBootstrap "github.com/vendelev/sre-metrics/pkg/otlpmetrics/bootstrap"
 )
+
+type testClock struct{ now time.Time }
+
+func (c *testClock) Now() time.Time { return c.now }
 
 func TestCollectClosedMinutesAndQueue(t *testing.T) {
 	url := os.Getenv("BILLING_TEST_DATABASE_URL")
@@ -58,11 +62,11 @@ func TestCollectClosedMinutesAndQueue(t *testing.T) {
 	}
 	var logs bytes.Buffer
 	logger := slog.New(slog.NewTextHandler(&logs, nil))
-	collect := NewCollector(
-		recorder,
+	collect := pkgMetricpoll.NewCollector(
+		recorder.Export,
 		clock,
-		[]dContract.Snapshot{aQuery.NewPrintQueue(db)},
-		[]dContract.MinuteSource{aQuery.NewPrintTasks(db), aQuery.NewBills(db)},
+		[]pkgMetricpoll.Snapshot{aQuery.NewPrintQueue(db)},
+		[]pkgMetricpoll.MinuteSource{aQuery.NewPrintTasks(db), aQuery.NewBills(db)},
 		logger,
 	)
 	readMetrics := func() map[string]*metricspb.Metric {

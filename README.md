@@ -22,6 +22,7 @@
 | [fileinbox](backend/pkg/fileinbox/README.md) | Сканирование каталога файлового входа, приём и диагностика публикаций. |
 | [httproute](backend/pkg/httproute/) | Сборка общего HTTP-маршрутизатора из маршрутов модулей с проверкой пересечения префиксов. |
 | [httpserver](backend/pkg/httpserver/README.md) | Общий HTTP-сервер с явным управлением жизненным циклом. |
+| [metricpoll](backend/pkg/metricpoll/README.md) | Опрос источников метрик с повтором неотправленных минут. |
 | [otlpmetrics](backend/pkg/otlpmetrics/README.md) | Общий OTLP/HTTP-pipeline метрик с явным управлением жизненным циклом. |
 | [task](backend/pkg/task/) | Передача сигнала завершения и результата фоновой задачи её владельцу; запуск горутины остаётся на стороне владельца. |
 

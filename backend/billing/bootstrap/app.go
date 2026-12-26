@@ -14,10 +14,8 @@ import (
 
 	"github.com/vendelev/sre-metrics/billing/config"
 	aQuery "github.com/vendelev/sre-metrics/billing/internal/application/query"
-	aUsecase "github.com/vendelev/sre-metrics/billing/internal/application/usecase"
-	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
-	pConsole "github.com/vendelev/sre-metrics/billing/internal/presentation/console"
 	pkgClock "github.com/vendelev/sre-metrics/pkg/clock"
+	pkgMetricpoll "github.com/vendelev/sre-metrics/pkg/metricpoll"
 	pkgOtlpApi "github.com/vendelev/sre-metrics/pkg/otlpmetrics/api"
 	pkgOtlpBootstrap "github.com/vendelev/sre-metrics/pkg/otlpmetrics/bootstrap"
 )
@@ -29,13 +27,13 @@ type Shutdown func(context.Context) error
 type collectParams struct {
 	dig.In
 
-	Snapshots []dContract.Snapshot     `group:"snapshot"`
-	Sources   []dContract.MinuteSource `group:"minute-sources"`
+	Snapshots []pkgMetricpoll.Snapshot     `group:"snapshot"`
+	Sources   []pkgMetricpoll.MinuteSource `group:"minute-sources"`
 }
 
 // App приложение по периодическому сбору метрик.
 type App struct {
-	poller *pConsole.Poller
+	poller *pkgMetricpoll.Poller
 }
 
 // Run запускает получение и отправку метрик.
@@ -52,9 +50,9 @@ func Provide(ctx context.Context, container *dig.Container) error {
 				return openResources(ctx, cfg, logger)
 			},
 		),
-		container.Provide(aQuery.NewPrintTasks, dig.As(new(dContract.MinuteSource)), dig.Group("minute-sources")),
-		container.Provide(aQuery.NewBills, dig.As(new(dContract.MinuteSource)), dig.Group("minute-sources")),
-		container.Provide(aQuery.NewPrintQueue, dig.As(new(dContract.Snapshot)), dig.Group("snapshot")),
+		container.Provide(aQuery.NewPrintTasks, dig.As(new(pkgMetricpoll.MinuteSource)), dig.Group("minute-sources")),
+		container.Provide(aQuery.NewBills, dig.As(new(pkgMetricpoll.MinuteSource)), dig.Group("minute-sources")),
+		container.Provide(aQuery.NewPrintQueue, dig.As(new(pkgMetricpoll.Snapshot)), dig.Group("snapshot")),
 		container.Provide(newCollector),
 		container.Provide(newPoller),
 		container.Provide(newApp),
@@ -95,14 +93,19 @@ func closeDatabase(db *sql.DB, logger *slog.Logger) {
 	}
 }
 
-func newCollector(r pkgOtlpApi.BatchExporter, c pkgClock.Clock, p collectParams, l *slog.Logger) *aUsecase.Collector {
-	return aUsecase.NewCollector(r, c, p.Snapshots, p.Sources, l)
+func newCollector(
+	exporter pkgOtlpApi.BatchExporter,
+	clock pkgClock.Clock,
+	params collectParams,
+	logger *slog.Logger,
+) *pkgMetricpoll.Collector {
+	return pkgMetricpoll.NewCollector(exporter.Export, clock, params.Snapshots, params.Sources, logger)
 }
 
-func newPoller(cfg config.Config, collect *aUsecase.Collector) *pConsole.Poller {
-	return pConsole.NewPoller(collect, cfg.PollInterval, cfg.QueryTimeout)
+func newPoller(cfg config.Config, collector *pkgMetricpoll.Collector) *pkgMetricpoll.Poller {
+	return pkgMetricpoll.NewPoller(collector, cfg.PollInterval, cfg.QueryTimeout)
 }
 
-func newApp(poller *pConsole.Poller) *App {
+func newApp(poller *pkgMetricpoll.Poller) *App {
 	return &App{poller: poller}
 }

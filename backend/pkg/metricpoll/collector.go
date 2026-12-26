@@ -1,5 +1,4 @@
-// Package usecase реализует сбор метрик биллинга.
-package usecase
+package metricpoll
 
 import (
 	"context"
@@ -7,41 +6,41 @@ import (
 	"sync"
 	"time"
 
-	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
 	pkgClock "github.com/vendelev/sre-metrics/pkg/clock"
 	pkgOtlpApi "github.com/vendelev/sre-metrics/pkg/otlpmetrics/api"
 )
 
-// Collector передаёт регистратору только успешно прочитанные итоги.
+// Collector собирает один пакет метрик и хранит границы поминутных источников.
 type Collector struct {
 	minuteSources []minuteSource
-	snapshots     []dContract.Snapshot
-	exporter      pkgOtlpApi.BatchExporter
+	snapshots     []Snapshot
+	export        func(context.Context, *pkgOtlpApi.Metrics) error
 	clock         pkgClock.Clock
 	logger        *slog.Logger
 }
 
 type minuteSource struct {
-	query dContract.MinuteSource
+	query MinuteSource
 	next  time.Time
 }
 
-// NewCollector связывает источники с общим регистратором метрик.
+// NewCollector связывает источники с функцией синхронной отправки пакета.
 func NewCollector(
-	exporter pkgOtlpApi.BatchExporter,
+	export func(context.Context, *pkgOtlpApi.Metrics) error,
 	clock pkgClock.Clock,
-	snapshots []dContract.Snapshot,
-	mSource []dContract.MinuteSource,
+	snapshots []Snapshot,
+	minuteSources []MinuteSource,
 	logger *slog.Logger,
 ) *Collector {
-	sources := make([]minuteSource, len(mSource))
-	for i, query := range mSource {
+	sources := make([]minuteSource, len(minuteSources))
+	for i, query := range minuteSources {
 		sources[i].query = query
 	}
-	return &Collector{minuteSources: sources, snapshots: snapshots, exporter: exporter, clock: clock, logger: logger}
+	return &Collector{minuteSources: sources, snapshots: snapshots, export: export, clock: clock, logger: logger}
 }
 
-// Run параллельно читает завершённые минуты и текущие значения. Опросы запускаются последовательно.
+// Run параллельно читает завершённые минуты и текущие значения и отправляет пакет.
+// Вызовы одного Collector должны выполняться последовательно.
 func (c *Collector) Run(ctx context.Context) {
 	at := c.clock.Now().UTC()
 	end := at.Truncate(time.Minute)
@@ -98,7 +97,7 @@ func (c *Collector) Run(ctx context.Context) {
 		return
 	}
 
-	err := c.exporter.Export(ctx, &metrics)
+	err := c.export(ctx, &metrics)
 	if err != nil {
 		c.logger.Error(err.Error())
 		return

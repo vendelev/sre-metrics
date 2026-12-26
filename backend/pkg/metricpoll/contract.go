@@ -1,5 +1,4 @@
-// Package contract определяет границы модуля billing.
-package contract
+package metricpoll
 
 import (
 	"context"
@@ -13,6 +12,7 @@ type MinuteSource interface {
 	Fetch(ctx context.Context, from, to time.Time) (pkgOtlpApi.Metrics, error)
 }
 
+// Snapshot возвращает текущие значения на момент начала опроса.
 type Snapshot interface {
 	Fetch(ctx context.Context, at time.Time) (pkgOtlpApi.Metrics, error)
 }

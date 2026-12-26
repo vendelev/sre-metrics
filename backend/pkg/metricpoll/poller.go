@@ -1,26 +1,24 @@
-// Package console периодически запускает сбор метрик.
-package console
+package metricpoll
 
 import (
 	"context"
 	"time"
-
-	aUsecase "github.com/vendelev/sre-metrics/billing/internal/application/usecase"
 )
 
-// Poller последовательно опрашивает базу до отмены контекста.
+// Poller последовательно запускает опросы до отмены контекста.
 type Poller struct {
-	collector *aUsecase.Collector
+	collector *Collector
 	interval  time.Duration
 	timeout   time.Duration
 }
 
 // NewPoller создаёт периодический опрос без запуска фоновой работы.
-func NewPoller(collector *aUsecase.Collector, interval, timeout time.Duration) *Poller {
+// Интервал и таймаут должны быть положительными.
+func NewPoller(collector *Collector, interval, timeout time.Duration) *Poller {
 	return &Poller{collector: collector, interval: interval, timeout: timeout}
 }
 
-// Run выполняет первый опрос сразу и продолжает попытки после ошибок БД.
+// Run выполняет первый опрос сразу и ждёт завершения каждого опроса перед следующим.
 func (p *Poller) Run(ctx context.Context) {
 	ticker := time.NewTicker(p.interval)
 	defer ticker.Stop()

@@ -1,6 +1,6 @@
 //go:build integration
 
-package console
+package query_test
 
 import (
 	"bytes"
@@ -14,9 +14,8 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 
 	aQuery "github.com/vendelev/sre-metrics/billing/internal/application/query"
-	aUsecase "github.com/vendelev/sre-metrics/billing/internal/application/usecase"
-	dContract "github.com/vendelev/sre-metrics/billing/internal/domain/contract"
 	pkgClock "github.com/vendelev/sre-metrics/pkg/clock"
+	pkgMetricpoll "github.com/vendelev/sre-metrics/pkg/metricpoll"
 	pkgOteltest "github.com/vendelev/sre-metrics/pkg/oteltest"
 	pkgOtlpBootstrap "github.com/vendelev/sre-metrics/pkg/otlpmetrics/bootstrap"
 )
@@ -66,14 +65,14 @@ func TestPollerRecoversFromDatabaseError(t *testing.T) {
 	}()
 	logs := make(chan struct{}, 1)
 	logger := slog.New(slog.NewTextHandler(signalWriter{written: logs}, nil))
-	collector := aUsecase.NewCollector(
-		recorder,
+	collector := pkgMetricpoll.NewCollector(
+		recorder.Export,
 		pkgClock.RealTime{},
 		nil,
-		[]dContract.MinuteSource{aQuery.NewPrintTasks(db)},
+		[]pkgMetricpoll.MinuteSource{aQuery.NewPrintTasks(db)},
 		logger,
 	)
-	poller := NewPoller(collector, 20*time.Millisecond, time.Second)
+	poller := pkgMetricpoll.NewPoller(collector, 20*time.Millisecond, time.Second)
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() {
